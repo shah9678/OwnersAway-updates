@@ -2,12 +2,18 @@
    OwnerAway — global stylesheet (light + dark themes)
    Theme controlled by [data-theme="dark"] on <html>.
    ==================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Public+Sans:wght@400;500;600;700&display=swap');
+/* Fonts are self-hosted via @fontsource (imported in main.jsx). */
 
 :root {
   color-scheme: light;
   --gold: #cfa15a;
   --gold-2: #dbb374;
+  /* Text-safe variants: --gold/--green fail WCAG AA as text on light
+     surfaces, so light mode uses darker shades (≥4.5:1 on white/soft). */
+  --gold-text: #8a6420;
+  --green-text: #157a41;
+  /* Text-safe red for required marks and error messages (≥4.5:1). */
+  --red-text: #b42318;
   --red: #d8453a;
   --green: #1f9d55;
   --navy: #0a2342;
@@ -39,6 +45,9 @@
   --field-bg: #0f1d31;
   --panel: #0e2540;
   --footer-bg: #060d18;
+  --gold-text: #cfa15a;
+  --green-text: #1f9d55;
+  --red-text: #f87171;
 }
 
 /* Select dropdown - dark mode readability */
@@ -153,12 +162,18 @@ a {
   font-size: .74rem;
   letter-spacing: .16em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text);
   background: rgba(207, 161, 90, .14);
   border: 1px solid rgba(207, 161, 90, .3);
   padding: 7px 14px;
   border-radius: 999px;
   margin-bottom: 16px;
+}
+
+/* Eyebrows on always-dark sections keep the bright brand gold. */
+.oa-hero .oa-eyebrow,
+.oa-apply .oa-eyebrow {
+  color: var(--gold);
 }
 
 /* Skip link */
@@ -258,9 +273,67 @@ a {
   background: var(--navy);
   color: var(--gold);
   text-align: center;
-  padding: 10px 18px;
+  padding: 0 18px;
   font-size: .85rem;
   position: relative;
+}
+
+.oa-topbar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: inherit;
+  font-weight: 600;
+}
+
+.oa-topbar a:hover .oa-topbar-arrow {
+  transform: translateX(3px);
+}
+
+.oa-topbar-arrow {
+  display: inline-block;
+  transition: transform .15s;
+}
+
+/* "Open now" indicator: a soft ring ripples out 3 times on page load,
+   then the dot stays still (no endless motion competing with the hero). */
+.oa-live-dot {
+  position: relative;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.oa-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #34d399;
+  animation: oa-live-ping 2s cubic-bezier(0, 0, .2, 1) .6s 3 both;
+}
+
+@keyframes oa-live-ping {
+  0% {
+    transform: scale(1);
+    opacity: .85;
+  }
+
+  80%,
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .oa-live-dot::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .oa-topbar::after {
@@ -279,8 +352,10 @@ a {
 
 /* Logo */
 .oa-logo {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  justify-items: center;
+  gap: 4px;
+  text-decoration: none;
 }
 
 .oa-logo-img {
@@ -290,7 +365,55 @@ a {
 }
 
 .oa-footer .oa-logo-img {
-  height: 68px;
+  height: 64px;
+}
+
+.oa-logo-tagline {
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  justify-self: stretch;
+  /* width:0 + min-width:100% keeps the tagline from widening the grid,
+     so it is always exactly as wide as the logo image. */
+  width: 0;
+  min-width: 100%;
+  /* Inset to the visible pin…"y" artwork (excludes the SM mark and the
+     PNG's transparent margins). Both logo PNGs share this layout. The
+     extra left inset is an optical nudge: the heavy pin pulls the eye
+     left, so the row starts a little later to keep it looking centered. */
+  box-sizing: border-box;
+  padding: 0 2.6% 0 5.5%;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  line-height: 1;
+  white-space: nowrap;
+  /* Matches the "wner"/"way" letters in the logo images. */
+  color: #00184b;
+}
+
+/* Accent rules either side of the tagline, as in the original lockup. */
+.oa-logo-tagline::before,
+.oa-logo-tagline::after {
+  content: "";
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: #1f8ef1;
+}
+
+[data-theme="dark"] .oa-header .oa-logo-tagline,
+.oa-footer .oa-logo-tagline {
+  color: #fcfcfb;
+}
+
+/* Scale the tagline with the larger footer logo (64/58 × 10px) so text,
+   gaps and rules keep the same proportions as the header. */
+.oa-footer .oa-logo-tagline {
+  font-size: 11.03px;
 }
 
 .oa-logo-img-white {
@@ -332,6 +455,25 @@ a {
   color: var(--gold);
 }
 
+/* Labeled variant used as a row inside the mobile menu. */
+.oa-theme-btn-labeled {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* The menu copy only appears when the header copy is hidden (phones). */
+.oa-theme-menu {
+  display: none;
+}
+
 /* Header */
 .oa-header {
   position: sticky;
@@ -346,7 +488,7 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 74px;
+  height: 86px;
   gap: 16px;
 }
 
@@ -386,11 +528,14 @@ a {
 
 .oa-menu-btn {
   display: none;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
   background: none;
   border: none;
   color: var(--text);
   cursor: pointer;
-  padding: 6px;
+  padding: 0;
 }
 
 .oa-mobile-nav {
@@ -424,7 +569,7 @@ a {
 .oa-hero-photo {
   position: absolute;
   inset: 0;
-  background: url('./assets/hero-bg.jpg') right center/cover no-repeat;
+  background: url('./assets/hero-bg.webp') right center/cover no-repeat;
 }
 
 .oa-hero-shade {
@@ -557,7 +702,8 @@ a {
   box-shadow: 0 15px 35px rgba(6, 27, 63, .06);
 }
 
-.oa-card h3 {
+.oa-card h3,
+.oa-card .oa-card-title {
   font-size: 1.5rem;
   color: var(--text);
   margin: 0 0 12px;
@@ -719,9 +865,20 @@ a {
 }
 
 .oa-ico {
-  font-size: 1.9rem;
-  margin-bottom: 12px;
-  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  background: rgba(207, 161, 90, .14);
+  border: 1px solid rgba(207, 161, 90, .3);
+  color: var(--gold-text);
+}
+
+/* Services sit on the always-dark panel, so keep the bright gold there. */
+.oa-panel .oa-ico {
+  color: var(--gold);
 }
 
 /* Founder */
@@ -775,8 +932,12 @@ ul.oa-clean {
   content: "✓";
   position: absolute;
   left: 0;
-  color: var(--gold);
+  color: var(--gold-text);
   font-weight: 900;
+}
+
+.oa-clean-ondark li::before {
+  color: var(--gold);
 }
 
 .oa-clean-ondark li {
@@ -821,7 +982,7 @@ ul.oa-clean {
 
 .oa-compare td:nth-child(3) {
   font-weight: 800;
-  color: var(--green);
+  color: var(--green-text);
 }
 
 /* FAQ accordion */
@@ -858,7 +1019,7 @@ ul.oa-clean {
 .oa-faq-q .chev {
   transition: transform .25s ease;
   flex-shrink: 0;
-  color: var(--gold);
+  color: var(--gold-text);
 }
 
 .oa-faq-q[aria-expanded="true"] .chev {
@@ -914,11 +1075,90 @@ ul.oa-clean {
   max-width: 44ch;
 }
 
+/* "What happens next" timeline beside the form. */
+.oa-next-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 18px;
+}
+
+.oa-next-steps li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.oa-next-num {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #0a2342;
+  font-family: 'Archivo', sans-serif;
+  font-weight: 800;
+}
+
+.oa-next-steps strong {
+  display: block;
+  color: #fff;
+  font-family: 'Archivo', sans-serif;
+  font-size: 1rem;
+  margin-bottom: 2px;
+}
+
+.oa-next-steps div > span {
+  color: #c9d7ea;
+  font-size: .92rem;
+}
+
+.oa-form-reassure {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: .8rem;
+  color: var(--text-muted);
+}
+
+/* Founder's own words, set apart as a pull quote. */
+.oa-story {
+  margin: 0 0 18px;
+  padding: 4px 0 4px 18px;
+  border-left: 3px solid var(--gold);
+}
+
+.oa-story blockquote {
+  margin: 0;
+}
+
+.oa-story p {
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.6;
+  font-style: italic;
+  color: var(--text);
+}
+
+.oa-story figcaption {
+  margin-top: 8px;
+  font-size: .85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
 .oa-formwrap {
   display: grid;
   grid-template-columns: .9fr 1.1fr;
   gap: 34px;
   align-items: start;
+}
+
+/* Let grid columns shrink below their content's min width on tiny phones. */
+.oa-formwrap > * {
+  min-width: 0;
 }
 
 .oa-form-card {
@@ -952,7 +1192,40 @@ ul.oa-clean {
 }
 
 .oa-req {
-  color: var(--red);
+  color: var(--red-text);
+}
+
+/* Non-blocking "Did you mean…?" suggestion under the email field. */
+.oa-field-hint {
+  font-size: .78rem;
+  color: var(--text-muted);
+}
+
+.oa-field-hint button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--gold-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.oa-field-count {
+  align-self: flex-end;
+  margin-top: 4px;
+  font-size: .72rem;
+  color: var(--text-muted);
+}
+
+/* Spam honeypot: kept in the page for bots, moved off-screen for people. */
+.oa-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .oa-field input,
@@ -1012,11 +1285,18 @@ ul.oa-clean {
 
 .oa-err {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
   font-size: .75rem;
-  color: var(--red);
+  line-height: 1.4;
+  color: var(--red-text);
   font-weight: 600;
+}
+
+/* Keep the icon beside the first line when a message wraps. */
+.oa-err svg {
+  flex-shrink: 0;
+  margin-top: .2em;
 }
 
 .oa-form-error {
@@ -1028,7 +1308,7 @@ ul.oa-clean {
 }
 
 .oa-form-card .oa-form-error {
-  color: var(--red);
+  color: var(--red-text);
 }
 
 .oa-form-success {
@@ -1084,7 +1364,25 @@ ul.oa-clean {
   max-width: 36ch;
 }
 
-.oa-footer h4 {
+/* Logo + statement read as one block: the statement wraps to the logo's
+   width (width:0 + min-width:100%) and starts where the pin starts. */
+.oa-footer-brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-self: start;
+  justify-self: start;
+}
+
+.oa-footer-top .oa-footer-brand p {
+  width: 0;
+  min-width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  padding-left: 2.03%;
+  text-wrap: balance;
+}
+
+.oa-footer .oa-footer-heading {
   font-family: 'Archivo', sans-serif;
   font-size: .85rem;
   letter-spacing: .08em;
@@ -1099,10 +1397,14 @@ ul.oa-clean {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 0;
 }
 
+/* Taller hit area without changing the visual rhythm much. */
 .oa-footer ul a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   color: #b9c8dd;
   font-size: .9rem;
 }
@@ -1132,9 +1434,9 @@ ul.oa-clean {
 }
 
 .oa-social a {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, .08);
   display: grid;
   place-items: center;
@@ -1142,7 +1444,14 @@ ul.oa-clean {
   transition: background .15s, color .15s;
 }
 
-.oa-social a:hover {
+.oa-footer .oa-social a {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  color: #fff;
+}
+
+.oa-footer .oa-social a:hover {
   background: var(--gold);
   color: #0a2342;
 }
@@ -1150,13 +1459,18 @@ ul.oa-clean {
 /* Responsive */
 @media (max-width:980px) {
 
-  .oa-nav,
-  .oa-header-cta {
+  .oa-nav {
     display: none;
   }
 
+  .oa-header-cta {
+    padding: 9px 14px;
+    font-size: .85rem;
+    white-space: nowrap;
+  }
+
   .oa-menu-btn {
-    display: block;
+    display: grid;
   }
 
   .oa-hero h1 {
@@ -1164,11 +1478,20 @@ ul.oa-clean {
   }
 
   .oa-split,
-  .oa-grid3,
   .oa-formwrap,
   .oa-founder,
   .oa-footer-top {
     grid-template-columns: 1fr;
+  }
+
+  /* Tablets have room for two cards per row; a leftover odd card spans
+     the full row so it doesn't sit alone at half width. */
+  .oa-grid3 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .oa-grid3 > :last-child:nth-child(odd) {
+    grid-column: span 2;
   }
 
   .oa-grid4,
@@ -1196,9 +1519,14 @@ ul.oa-clean {
   }
 
   .oa-grid4,
+  .oa-grid3,
   .oa-steps,
   .oa-stats-grid {
     grid-template-columns: 1fr;
+  }
+
+  .oa-grid3 > :last-child:nth-child(odd) {
+    grid-column: auto;
   }
 
   .oa-form-grid {
@@ -1210,7 +1538,49 @@ ul.oa-clean {
   }
 
   .oa-logo-img {
-    height: 46px;
+    height: 40px;
+  }
+
+  /* The hero headline already carries the tagline on phones. */
+  .oa-header .oa-logo-tagline {
+    display: none;
+  }
+
+  .oa-header-inner {
+    height: 74px;
+    gap: 8px;
+  }
+
+  /* The "Operations Update" card is baked into hero-bg.jpg; on phones it
+     would be clipped or sit on top of the text, so frame it out. */
+  .oa-hero-photo {
+    background-position: 50% center;
+  }
+
+  .oa-header-right {
+    gap: 8px;
+  }
+
+  .oa-header-cta {
+    padding: 8px 12px;
+    font-size: .8rem;
+  }
+
+  /* Free header room for the CTA: theme toggle moves into the menu. */
+  .oa-theme-header {
+    display: none;
+  }
+
+  .oa-theme-menu {
+    display: flex;
+  }
+
+  .oa-menu-btn {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
   }
 
   /* Comparison table: 3 columns don't fit narrow phones without hiding
@@ -1310,7 +1680,7 @@ ul.oa-clean {
   font-weight: 700;
   letter-spacing: .05em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-text);
   margin: 0 0 10px;
 }
 
@@ -1382,7 +1752,7 @@ section[id] {
 }
 
 .oa-legal a {
-  color: var(--gold);
+  color: var(--gold-text);
   font-weight: 600;
 }
 
@@ -1394,8 +1764,45 @@ section[id] {
   line-height: 1.5;
 }
 
+/* Whole label is the tap target; checkbox is large enough to hit on touch. */
+.oa-consent label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.oa-consent input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--gold-text);
+  cursor: pointer;
+}
+
+/* Error lines up under the sentence, not centered under the whole card. */
+.oa-consent .oa-err {
+  justify-content: flex-start;
+  text-align: left;
+  padding-left: 32px;
+}
+
+/* Optional SMS opt-in sits below the required consent, visually separate. */
+.oa-consent .oa-consent-sms {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.oa-consent-sms strong {
+  color: var(--text);
+}
+
 .oa-consent a {
-  color: var(--gold);
+  color: var(--gold-text);
   font-weight: 700;
   text-decoration: underline;
 }
@@ -1409,9 +1816,73 @@ section[id] {
 }
 
 .oa-legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   color: #b9c8dd;
 }
 
 .oa-legal-links a:hover {
   color: var(--gold);
+}
+
+/* 404 page */
+.oa-notfound .oa-container {
+  max-width: 640px;
+  text-align: center;
+}
+
+.oa-notfound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 24px 0 28px;
+}
+
+/* Keep the buttons' own text colors (legal-page link styling would
+   otherwise turn them gold). */
+.oa-notfound-actions .oa-btn-navy {
+  color: #fff;
+}
+
+.oa-notfound-actions .oa-btn-gold {
+  color: #0a2342;
+}
+
+.oa-notfound-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+}
+
+.oa-notfound-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+@media (max-width:374px) {
+  .oa-cta-more {
+    display: none;
+  }
+
+  .oa-container {
+    padding: 0 16px;
+  }
+}
+
+/* Tablets and landscape phones: the family and "Operations Update" card
+   in the hero photo sit right of center, so keep the hero copy to the
+   left ~55% of the screen instead of running across them. */
+@media (min-width:561px) and (max-width:1100px) {
+  .oa-hero-inner > * {
+    max-width: min(620px, 55vw);
+  }
 }

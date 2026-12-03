@@ -1,7 +1,8 @@
 // Robust anchor scrolling for mobile Safari + sticky header.
 // If the target section isn't on the current page (e.g. we're on
 // /privacy), navigate there instead. On success, the URL is updated
-// to the clean path (no #) via the History API.
+// to the section's clean path (e.g. /faq) via the History API, so a
+// refresh or a copied link reopens that section.
 export default function scrollToPath(path) {
   const id = path.replace(/^\//, "");
   const el = document.getElementById(id);
@@ -17,5 +18,5 @@ export default function scrollToPath(path) {
   } catch {
     window.scrollTo(0, y);
   }
-  history.replaceState(null, "", path);
+  history.replaceState(history.state, "", path);
 }

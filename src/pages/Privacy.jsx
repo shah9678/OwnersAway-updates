@@ -1,4 +1,4 @@
-import { INQUIRY_EMAIL } from "../data";
+import { INQUIRY_EMAIL, LEGAL_VERSION } from "../data";
 import useDocumentHead from "../lib/useDocumentHead";
 
 export default function Privacy() {
@@ -19,7 +19,7 @@ ogDescription:
     <div className="oa-legal">
       <div className="oa-container">
         <h1>Privacy Policy</h1>
-        <p className="oa-legal-date">Last updated: August 10, 2026</p>
+        <p className="oa-legal-date">Last updated: {LEGAL_VERSION.label}</p>
 
         <h2>1. Who We Are</h2>
         <p>OwnerAway ("OwnerAway," "we," "us," or "our") provides temporary operational coverage
@@ -32,8 +32,8 @@ ogDescription:
         <p><strong>Information you provide to us.</strong> When you submit an inquiry, application,
           contact form, or other communication, we may collect your name, business name, business
           type or industry, city and state, email address, phone number, estimated weekly revenue
-          range, requested coverage dates, operational needs, and information you voluntarily
-          provide in message fields or communications.</p>
+          range, operational needs or concerns, and information you voluntarily provide in message
+          fields or communications.</p>
         <p><strong>Operator and applicant information.</strong> If you apply to become an OwnerAway
           relief manager or operator, we may collect contact information, resume and employment
           history, professional experience, certifications or qualifications, geographic location,
@@ -42,10 +42,14 @@ ogDescription:
           and authorizations may be provided as required by law.</p>
         <p><strong>Information collected automatically.</strong> Our website hosting and technical
           service providers may process information such as IP address, browser type, device type,
-          operating system, referring page, pages viewed, timestamps, and technical logs. The
-          website may use essential cookies or similar technologies needed for functionality and
-          security. If we add analytics, advertising, or cross-site tracking technologies, we will
-          update this Policy and provide any notices or choices required by applicable law.</p>
+          operating system, referring page, pages viewed, timestamps, and technical logs. We do not
+          currently use advertising cookies, analytics, or cross-site tracking technologies. The
+          website stores one preference in your browser&rsquo;s local storage
+          (<code>oa-theme</code>), which remembers whether you chose light or dark mode; it is not
+          sent to us and you can clear it at any time through your browser settings. The website&rsquo;s
+          fonts are hosted on our own site, so loading a page does not send your information to a
+          font provider. If we add analytics, advertising, or cross-site tracking technologies, we
+          will update this Policy and provide any notices or choices required by applicable law.</p>
         <p><strong>Payment information.</strong> We do not currently collect payment card
           information directly through ownerawayusa.com. If payments are added later, payment
           information may be processed by a third-party payment processor under its own terms and
@@ -59,12 +63,56 @@ ogDescription:
           fraud or misuse; keep business and legal records; comply with legal obligations; and
           follow up about services in which you expressed interest.</p>
 
-        <h2>4. How We Share Information</h2>
+        <h2 id="texts">4. Calls, Texts, and Emails</h2>
+        <p>When you submit a request, you agree that OwnerAway may contact you by email or phone
+          call about that request, including to schedule a discovery call. These calls are made by
+          members of our team, not by automated dialing or prerecorded messages.</p>
+        <p><strong>Text messages (SMS) are optional.</strong> We text you only if you check the
+          separate, optional text-message box on our request form (or otherwise give us express
+          written consent). That box is unchecked by default, and consent to receive texts is
+          never a condition of requesting or receiving our services.</p>
+        <p>If you opt in:</p>
+        <ul>
+          <li><strong>What we send:</strong> messages about your request, discovery-call
+            scheduling and reminders, and updates during an active coverage engagement, such as
+            daily owner updates. We do not send promotional or marketing texts unless you
+            separately agree to receive them.</li>
+          <li><strong>How often:</strong> message frequency varies with your request and any
+            active engagement.</li>
+          <li><strong>Cost:</strong> message and data rates may apply, according to your mobile
+            plan. OwnerAway does not charge for text messages.</li>
+          <li><strong>Opting out:</strong> reply <strong>STOP</strong> to any message to stop
+            receiving texts. We will send one message confirming you have opted out and will not
+            text you again unless you opt back in. You can also opt out by emailing{" "}
+            <a href={`mailto:${INQUIRY_EMAIL}`}>{INQUIRY_EMAIL}</a>.</li>
+          <li><strong>Help:</strong> reply <strong>HELP</strong> to any message, or email{" "}
+            <a href={`mailto:${INQUIRY_EMAIL}`}>{INQUIRY_EMAIL}</a>.</li>
+          <li><strong>Records:</strong> we keep a record of your opt-in, including the phone
+            number, the consent wording you agreed to, and the date and time, to show that you
+            consented.</li>
+          <li><strong>Carriers:</strong> mobile carriers are not liable for delayed or undelivered
+            messages.</li>
+        </ul>
+        <p><strong>We do not sell, rent, or share your mobile phone number or text-message opt-in
+          information with third parties or affiliates for their marketing or promotional
+          purposes.</strong> Text-messaging opt-in data and consent are never shared with third
+          parties, except with service providers that help us send messages on our behalf and are
+          bound to use the information only for that purpose, or as required by law.</p>
+        <p>If we send you marketing or promotional emails, each will identify OwnerAway and include
+          a working way to unsubscribe. You can opt out at any time by using that link or emailing{" "}
+          <a href={`mailto:${INQUIRY_EMAIL}`}>{INQUIRY_EMAIL}</a>; we will honor opt-out requests
+          promptly and within the time required by law. Opting out of marketing does not stop
+          messages we need to send about an inquiry or engagement you have with us.</p>
+
+        <h2>5. How We Share Information</h2>
         <p>We do not sell personal information for monetary consideration. We may disclose
           information to service providers that support our operations, such as website hosting,
-          form-processing, email, communications, customer relationship management, analytics (if
-          enabled), background screening (if applicable), insurance, accounting, and legal
-          providers.</p>
+          email, communications, customer relationship management, analytics (if enabled),
+          background screening (if applicable), insurance, accounting, and legal providers.</p>
+        <p><strong>Form processing.</strong> Requests submitted through the website&rsquo;s form
+          are transmitted to and delivered by Web3Forms, a third-party form-processing service,
+          which forwards the submission to our inbox. Web3Forms processes that information under its
+          own terms and privacy policy.</p>
         <p>When reasonably necessary to evaluate or provide an OwnerAway engagement, information
           may be shared between a participating business and a prospective or assigned relief
           manager. We may also disclose information when required by law or legal process, to
@@ -72,19 +120,19 @@ ogDescription:
           acquisition, financing, restructuring, bankruptcy, or sale of all or part of the
           business.</p>
 
-        <h2>5. Data Retention</h2>
+        <h2>6. Data Retention</h2>
         <p>We retain information for as long as reasonably necessary to respond to inquiries,
           evaluate potential engagements, provide services, maintain business records, resolve
           disputes, enforce agreements, and meet legal, accounting, insurance, or regulatory
           requirements. We may delete or anonymize information when it is no longer reasonably
           needed.</p>
 
-        <h2>6. Security</h2>
+        <h2>7. Security</h2>
         <p>We use reasonable administrative, technical, and organizational safeguards designed to
           protect information under our control. However, no website, electronic transmission,
           storage system, or security measure can be guaranteed to be completely secure.</p>
 
-        <h2>7. Your Privacy Choices and Requests</h2>
+        <h2>8. Your Privacy Choices and Requests</h2>
         <p>You may contact us to request access to personal information we maintain about you,
           correction of inaccurate information, deletion of information subject to applicable
           legal and business retention requirements, or information about our privacy practices.
@@ -92,54 +140,65 @@ ogDescription:
         <p>Privacy requests may be submitted to{" "}
           <a href={`mailto:${INQUIRY_EMAIL}`}>{INQUIRY_EMAIL}</a>.</p>
 
-        <h2>8. Nevada Privacy Rights</h2>
+        <h2>9. Nevada Privacy Rights</h2>
         <p>Nevada residents may have rights under applicable Nevada privacy law. Where applicable,
           a Nevada consumer may submit a verified request through our designated request address
           regarding covered information and certain sales of covered information. OwnerAway does
           not currently sell covered information for monetary consideration. Requests may be sent
           to <a href={`mailto:${INQUIRY_EMAIL}`}>{INQUIRY_EMAIL}</a>.</p>
 
-        <h2>9. California and Other State Privacy Rights</h2>
+        <h2>10. California and Other State Privacy Rights</h2>
         <p>Residents of California and other states may have additional privacy rights if and when
           applicable state privacy laws apply to OwnerAway. These rights may include access,
           correction, deletion, portability, or opt-out rights, depending on the law and the
           circumstances. We will honor requests where required by applicable law and will update
           this Policy as our legal obligations change.</p>
 
-        <h2>10. Sensitive and Health Information</h2>
+        <h2>11. Do Not Track and Global Privacy Control</h2>
+        <p>Some browsers send a &ldquo;Do Not Track&rdquo; (DNT) signal. Because there is no
+          common industry standard for how websites should respond to DNT, our website does not
+          change its behavior in response to it. However, we do not currently track visitors across
+          other websites or over time, and we do not allow third parties to do so through our
+          website. If your browser sends a Global Privacy Control (GPC) signal, we will treat it as
+          a request to opt out of any sale or sharing of your personal information where applicable
+          law requires us to do so.</p>
+
+        <h2>12. Sensitive and Health Information</h2>
         <p>OwnerAway does not request medical diagnoses, medical records, or detailed health
           information through its website. If you request coverage because of medical leave or a
           personal emergency, please do not submit unnecessary medical or health information. We
           may ask only for information reasonably necessary to understand scheduling and
           operational coverage needs.</p>
 
-        <h2>11. Children</h2>
+        <h2>13. Children</h2>
         <p>Our website and services are intended for business owners, professionals, and adults
           and are not directed to children under 18. We do not knowingly collect personal
           information from children under 13. If we become aware that such information was
           submitted, we will take reasonable steps to delete it.</p>
 
-        <h2>12. Third-Party Links and Services</h2>
+        <h2>14. Third-Party Links and Services</h2>
         <p>Our website may contain links to or integrate services operated by third parties.
           OwnerAway is not responsible for the privacy, security, availability, or content
           practices of third-party websites or services. We encourage you to review the privacy
           policies of third parties you use.</p>
 
-        <h2>13. Business Transfers</h2>
+        <h2>15. Business Transfers</h2>
         <p>If OwnerAway is involved in a merger, acquisition, restructuring, financing,
           bankruptcy, or sale of business assets, information may be disclosed or transferred as
           part of that transaction, subject to applicable law.</p>
 
-        <h2>14. Changes to This Privacy Policy</h2>
+        <h2>16. Changes to This Privacy Policy</h2>
         <p>We may update this Privacy Policy from time to time. When we do, we will update the
           "Last updated" date at the top of this page. Material changes will be posted on this
           page or communicated through other reasonable means when appropriate.</p>
 
-        <h2>15. Contact Us</h2>
+        <h2>17. Contact Us</h2>
         <p>Questions, requests, or concerns regarding this Privacy Policy may be sent to:</p>
         <p>OwnerAway<br />
           Email: <a href={`mailto:${INQUIRY_EMAIL}`}>{INQUIRY_EMAIL}</a><br />
           Website: ownerawayusa.com</p>
+        <p>See also our <a href="/terms">Terms of Service</a> and{" "}
+          <a href="/accessibility">Accessibility Statement</a>.</p>
       </div>
     </div>
   );

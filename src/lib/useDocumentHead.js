@@ -23,7 +23,9 @@ function setLink(rel, href) {
 // Updates document title + meta description/canonical/OG tags per route.
 // index.html ships the homepage's defaults so they're present for crawlers
 // that don't execute JS; this keeps them in sync as the SPA navigates.
-export default function useDocumentHead({ title, description, canonical, ogTitle, ogDescription }) {
+// `noindex` marks a page (e.g. 404) as not-for-search; it's removed again
+// when navigating to a normal page.
+export default function useDocumentHead({ title, description, canonical, ogTitle, ogDescription, noindex = false }) {
   useEffect(() => {
     if (title) document.title = title;
     if (description) setMeta("name", "description", description);
@@ -33,5 +35,8 @@ export default function useDocumentHead({ title, description, canonical, ogTitle
     }
     setMeta("property", "og:title", ogTitle || title);
     setMeta("property", "og:description", ogDescription || description);
-  }, [title, description, canonical, ogTitle, ogDescription]);
+    const robots = document.querySelector('meta[name="robots"]');
+    if (noindex) setMeta("name", "robots", "noindex");
+    else if (robots && robots.getAttribute("content") === "noindex") robots.remove();
+  }, [title, description, canonical, ogTitle, ogDescription, noindex]);
 }
