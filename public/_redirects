@@ -1,1 +1,20 @@
-/*    /index.html   200
+# Netlify redirects. Files that exist (assets, /js, images, sitemap...) are
+# always served first; these rules only apply to paths with no file.
+# Docs: https://docs.netlify.com/routing/redirects/
+
+# Real app pages: serve the app with "200 OK".
+/how            /index.html   200
+/services       /index.html   200
+/industries     /index.html   200
+/team           /index.html   200
+/trust          /index.html   200
+/faq            /index.html   200
+/apply          /index.html   200
+/privacy        /index.html   200
+/terms          /index.html   200
+/accessibility  /index.html   200
+
+# Anything else: the app still loads (it shows "Page not found"), but with
+# a real 404 status so search engines and scanners don't treat it as a page.
+# When adding a new route in src/App.jsx, add it above as well.
+/*              /index.html   404
