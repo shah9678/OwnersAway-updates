@@ -1,21 +1,28 @@
-import teamShivam from "./assets/team_shivam.jpg";
-import teamAdit from "./assets/team_adit.jpg";
-import teamAnkita from "./assets/team_ankita.jpg";
+import teamShivam from "./assets/team_shivam.webp";
+import teamAdit from "./assets/team_adit.webp";
+import teamAnkita from "./assets/team_ankita.webp";
+import {
+  Store, Users, ClipboardList, MessageSquare, Truck, Siren,
+  Ticket, KeyRound, Axe, FerrisWheel,
+} from "lucide-react";
+
+// One name for the primary action, used on every button that leads to the form.
+export const CTA_LABEL = "Request Coverage";
 
 export const NAV = [
   { label: "How It Works", to: "/how" },
   { label: "Services", to: "/services" },
   { label: "Industries", to: "/industries" },
   { label: "Team", to: "/team" },
-  { label: "Trust", to: "/trust" },
+  { label: "Safeguards", to: "/trust" },
   { label: "FAQ", to: "/faq" },
 ];
 
-export const TOPBAR = "🚀 Now accepting limited pilot conversations with qualified owner-operated businesses.";
+export const TOPBAR = { text: "Now accepting pilot businesses", link: "/apply" };
 
 export const HERO = {
-  badge: "Temporary Operational Coverage",
-  lede: "Temporary operational coverage for owner-dependent businesses when owners need to step away for vacation, family emergencies, medical leave, or other extended absences.",
+  badge: "Coverage While You're Away",
+  lede: "A trained manager runs your business while you're on vacation, on leave, or handling a family emergency, and you get a daily update.",
   trust: [
     { title: "Peace of Mind", sub: "Your business is in good hands." },
     { title: "Operational Leadership", sub: "Coverage designed around your process." },
@@ -31,8 +38,8 @@ export const PROBLEM = {
 
 export const SOLUTION = {
   title: "The OwnerAway Solution",
-  strong: "Temporary operational leadership when you need to step away.",
-  body: "We help prepare a coverage plan, step into day-to-day oversight, keep your operation moving, and provide owner updates while you are away.",
+  strong: "Someone you can trust to run things while you're gone.",
+  body: "We learn how your business works, step in to manage the day-to-day, and send you a short update every day you're away.",
 };
 
 export const STEPS = [
@@ -50,19 +57,19 @@ export const STATS = [
 ];
 
 export const SERVICES = [
-  { icon: "⚙️", title: "Daily Operations", desc: "Opening, closing, workflow, team direction, and operational rhythm." },
-  { icon: "👥", title: "Staff Supervision", desc: "On-site oversight so your existing team stays aligned and accountable." },
-  { icon: "📊", title: "Daily Owner Updates", desc: "Simple reporting so you know what happened without managing every detail." },
-  { icon: "💬", title: "Customer Issues", desc: "Support for escalations, service issues, and customer experience concerns." },
-  { icon: "🚚", title: "Vendor Coordination", desc: "Basic vendor communication using your approved process." },
-  { icon: "🚨", title: "Emergency Escalation", desc: "Clear rules for situations requiring owner approval or urgent action." },
+  { icon: Store, title: "Daily Operations", desc: "Opening, closing, workflow, team direction, and operational rhythm." },
+  { icon: Users, title: "Staff Supervision", desc: "On-site oversight so your existing team stays aligned and accountable." },
+  { icon: ClipboardList, title: "Daily Owner Updates", desc: "Simple reporting so you know what happened without managing every detail." },
+  { icon: MessageSquare, title: "Customer Issues", desc: "Support for escalations, service issues, and customer experience concerns." },
+  { icon: Truck, title: "Vendor Coordination", desc: "Basic vendor communication using your approved process." },
+  { icon: Siren, title: "Emergency Escalation", desc: "Clear rules for situations requiring owner approval or urgent action." },
 ];
 
 export const INDUSTRIES = [
-  { icon: "🎯", title: "Entertainment Venues", desc: "Owner-operated group activity venues." },
-  { icon: "🔐", title: "Escape Rooms", desc: "Booking-driven venues with daily procedures." },
-  { icon: "🪓", title: "Axe Throwing", desc: "Event-based locations with staff and safety needs." },
-  { icon: "🎳", title: "Family Entertainment Centers", desc: "Indoor activity venues where consistency matters." },
+  { icon: Ticket, title: "Entertainment Venues", desc: "Owner-operated group activity venues." },
+  { icon: KeyRound, title: "Escape Rooms", desc: "Booking-driven venues with daily procedures." },
+  { icon: Axe, title: "Axe Throwing", desc: "Event-based locations with staff and safety needs." },
+  { icon: FerrisWheel, title: "Family Entertainment Centers", desc: "Indoor activity venues where consistency matters." },
 ];
 
 export const CONCERNS = [
@@ -83,7 +90,9 @@ export const TRUST = [
 export const FOUNDER = {
   badge: "Founder Story",
   title: "Built by an Owner Who Understands the Problem",
-  body: "OwnerAway was created from a real business-owner problem: wanting time away without feeling like the business would fall apart. The goal is to help entrepreneurs step away with confidence while maintaining standards, customer experience, and business continuity.",
+  story: "I wanted to take trips with my family, and I realized my business couldn't run without me. If I felt that just two years in, I can only imagine how it feels for owners who've run their business for decades and still can't step away to spend time with their families.",
+  storyBy: "Shivam Shah, Founder & CEO",
+  body: "OwnerAway exists so owners can step away with confidence, knowing their standards, customers, and team are taken care of.",
   points: [
     "Created for owner-dependent businesses",
     "Focused on operational coverage, not generic staffing",
@@ -138,8 +147,8 @@ export const COMPARE = {
 };
 
 export const FAQ = [
-  { q: "Is OwnerAway a staffing agency?", a: "No. OwnerAway is focused on temporary operational coverage, business continuity, reporting, and owner absence support." },
-  { q: "How much does coverage cost?", a: "Pricing depends on business type, coverage length, location, complexity, and responsibilities. Pilot pricing is reviewed after discovery." },
+  { q: "Is OwnerAway a staffing agency?", a: "No. A staffing agency fills a shift. We step in to run your day-to-day operations, follow your rules, and send you a daily update while you're away." },
+  { q: "How much does coverage cost?", a: "Pricing depends on your business type, how long you'll be away, and what needs to be covered. After a free 20-minute discovery call, we send you a clear quote. There's no commitment until you approve it." },
   { q: "Will I still have control?", a: "Yes. You define the scope, access, limits, and escalation rules before coverage begins." },
   { q: "Do you sign an NDA?", a: "Yes. Confidentiality is a core part of the process because business owners share sensitive operational information." },
   { q: "What if there is an emergency?", a: "Each coverage plan includes emergency escalation procedures and owner approval rules for major decisions." },
@@ -148,12 +157,14 @@ export const FAQ = [
 export const APPLY = {
   badge: "Pilot Program",
   title: "Ready to Take a Real Break?",
-  body: "Apply for our limited pilot program. Pricing depends on business type, coverage length, and operational complexity.",
-  points: [
-    "Best fit for owner-dependent businesses",
-    "Ideal for meaningful weekly revenue operations",
-    "Discovery call required before coverage",
+  body: "Join our limited pilot program. Here's exactly what happens after you send a request:",
+  // "What happens next" replaces a price: each step says what the owner gets.
+  steps: [
+    { title: "We aim to reply within one business day", sub: "A real person from our team reaches out, not an automated sales sequence." },
+    { title: "Free 20-minute discovery call", sub: "We learn how your business runs and what worries you about stepping away. No commitment." },
+    { title: "You get a coverage plan and a clear quote", sub: "Pricing is based on your business, dates, and responsibilities. Nothing starts until you approve it." },
   ],
+  reassurance: "Free discovery call · No commitment · We aim to reply within one business day",
 };
 
 export const BUSINESS_TYPES = [
@@ -172,4 +183,15 @@ export const SOCIALS = {
 };
 
 export const INQUIRY_EMAIL = "inquiry@ownerawayusa.com";
+
+// Single source for the legal pages' "Last updated" date and the version
+// recorded with each form submission. Update this whenever Terms, Privacy,
+// or the Accessibility statement change.
+export const LEGAL_VERSION = { iso: "2026-12-02", label: "December 2, 2026" };
+
+// Shown next to the optional SMS checkbox and saved verbatim with each
+// opt-in as proof of consent. Changing it changes what people agree to, so
+// update LEGAL_VERSION and the Privacy Policy's text-message section too.
+export const SMS_CONSENT_TEXT =
+  "Text me at the phone number above about my request, scheduling, and coverage updates. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not required to request coverage.";
 export const WEB3FORMS_ACCESS_KEY = "63257dfe-e59b-476d-baba-95c222638e0d";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
-import { NAV, TOPBAR } from "../data";
+import { NAV, TOPBAR, CTA_LABEL } from "../data";
 import scrollToPath from "../lib/scrollTo";
 
 export default function Header() {
@@ -18,7 +18,12 @@ export default function Header() {
 
   return (
     <>
-      <div className="oa-topbar">{TOPBAR}</div>
+      <div className="oa-topbar">
+        <a href={TOPBAR.link} onClick={(e) => go(e, TOPBAR.link)}>
+          <span className="oa-live-dot" aria-hidden="true" />
+          {TOPBAR.text} <span className="oa-topbar-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
       <header className="oa-header">
         <div className="oa-container oa-header-inner">
           <Logo />
@@ -28,9 +33,9 @@ export default function Header() {
             ))}
           </nav>
           <div className="oa-header-right">
-            <ThemeToggle />
-            <a href="/apply" className="oa-btn oa-btn-navy oa-header-cta" onClick={(e) => go(e, "/apply")}>
-              Request Coverage
+            <ThemeToggle className="oa-theme-header" />
+            <a href="/apply" className="oa-btn oa-btn-navy oa-header-cta" aria-label="Request Coverage" onClick={(e) => go(e, "/apply")}>
+              <span>Request<span className="oa-cta-more"> Coverage</span></span>
             </a>
             <button
               className="oa-menu-btn"
@@ -48,8 +53,9 @@ export default function Header() {
             {NAV.map((n) => (
               <a key={n.to} href={n.to} onClick={(e) => go(e, n.to)}>{n.label}</a>
             ))}
+            <ThemeToggle withLabel className="oa-theme-menu" />
             <a href="/apply" className="oa-btn oa-btn-gold" onClick={(e) => go(e, "/apply")}>
-              Request Coverage
+              {CTA_LABEL}
             </a>
           </nav>
         )}

@@ -2,10 +2,10 @@ import Reveal from "../components/Reveal";
 import ApplyForm from "../components/ApplyForm";
 import scrollToPath from "../lib/scrollTo";
 import useDocumentHead from "../lib/useDocumentHead";
-import shivamShah from "../assets/shivam-shah.jpeg";
+import shivamShah from "../assets/shivam-shah.webp";
 import {
   HERO, PROBLEM, SOLUTION, STEPS, STATS, SERVICES, INDUSTRIES,
-  CONCERNS, TRUST, FOUNDER, TEAM, COMPARE, FAQ, APPLY,
+  CONCERNS, TRUST, FOUNDER, TEAM, COMPARE, FAQ, APPLY, CTA_LABEL,
 } from "../data";
 import { useState } from "react";
 import { ChevronDown, Play } from "lucide-react";
@@ -113,7 +113,7 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
           </h1>
           <p className="oa-hero-lede oa-fade" style={{ animationDelay: ".16s" }}>{HERO.lede}</p>
           <div className="oa-hero-cta oa-fade" style={{ animationDelay: ".24s" }}>
-            <a href="/apply" className="oa-btn oa-btn-gold" onClick={(e) => { e.preventDefault(); scrollToPath("/apply"); }}>Request Pilot Coverage</a>
+            <a href="/apply" className="oa-btn oa-btn-gold" onClick={(e) => { e.preventDefault(); scrollToPath("/apply"); }}>{CTA_LABEL}</a>
             <a href="/how" className="oa-btn oa-btn-ghost" onClick={(e) => { e.preventDefault(); scrollToPath("/how"); }}><Play size={16} aria-hidden="true" /> How It Works</a>
           </div>
           <ul className="oa-hero-features oa-fade" style={{ animationDelay: ".32s" }}>
@@ -130,12 +130,12 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
       <section className="oa-section oa-soft" aria-label="The problem and our solution">
         <div className="oa-container oa-split">
           <Reveal as="article" className="oa-card oa-redline">
-            <h3>{PROBLEM.title}</h3>
+            <h2 className="oa-card-title">{PROBLEM.title}</h2>
             <p><strong>{PROBLEM.strong}</strong></p>
             <p>{PROBLEM.body}</p>
           </Reveal>
           <Reveal as="article" className="oa-card oa-greenline" delay={100}>
-            <h3>{SOLUTION.title}</h3>
+            <h2 className="oa-card-title">{SOLUTION.title}</h2>
             <p><strong>{SOLUTION.strong}</strong></p>
             <p>{SOLUTION.body}</p>
           </Reveal>
@@ -178,12 +178,12 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
         <div className="oa-container">
           <Reveal className="oa-center-block">
             <h2 id="svc-h" className="oa-h2">What We Handle</h2>
-            <p className="oa-lead">OwnerAway is not just staffing. We focus on temporary operational coverage and business continuity.</p>
+            <p className="oa-lead">We&rsquo;re not a staffing agency. We step in to run your day-to-day so the business keeps moving while you&rsquo;re gone.</p>
           </Reveal>
           <div className="oa-grid3">
             {SERVICES.map((s, i) => (
               <Reveal as="article" className="oa-mini" key={s.title} delay={(i % 3) * 90}>
-                <div className="oa-ico" aria-hidden="true">{s.icon}</div>
+                <div className="oa-ico" aria-hidden="true"><s.icon size={24} strokeWidth={1.75} /></div>
                 <h3>{s.title}</h3>
                 <p>{s.desc}</p>
               </Reveal>
@@ -202,7 +202,7 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
           <div className="oa-grid4">
             {INDUSTRIES.map((it, i) => (
               <Reveal as="article" className="oa-mini oa-mini-light" key={it.title} delay={(i % 4) * 90}>
-                <div className="oa-ico" aria-hidden="true">{it.icon}</div>
+                <div className="oa-ico" aria-hidden="true"><it.icon size={24} strokeWidth={1.75} /></div>
                 <h3>{it.title}</h3>
                 <p>{it.desc}</p>
               </Reveal>
@@ -233,8 +233,8 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
       <section id="trust" className="oa-section oa-panel" aria-labelledby="trust-h">
         <div className="oa-container">
           <Reveal className="oa-center-block">
-            <h2 id="trust-h" className="oa-h2">Every Engagement Begins With Trust</h2>
-            <p className="oa-lead">Business owners need confidence before letting anyone step into operations.</p>
+            <h2 id="trust-h" className="oa-h2">Safeguards Built Into Every Engagement</h2>
+            <p className="oa-lead">You stay in control. Here&rsquo;s what&rsquo;s agreed in writing before we ever step in.</p>
           </Reveal>
           <div className="oa-grid3">
             {TRUST.map((t, i) => (
@@ -256,6 +256,10 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
           <Reveal delay={100}>
             <p className="oa-eyebrow">{FOUNDER.badge}</p>
             <h2 id="fs-h" className="oa-h2">{FOUNDER.title}</h2>
+            <figure className="oa-story">
+              <blockquote><p>&ldquo;{FOUNDER.story}&rdquo;</p></blockquote>
+              <figcaption>{FOUNDER.storyBy}</figcaption>
+            </figure>
             <p className="oa-lead" style={{ margin: "0 0 16px" }}>{FOUNDER.body}</p>
             <ul className="oa-clean">
               {FOUNDER.points.map((p) => <li key={p}>{p}</li>)}
@@ -331,7 +335,7 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
         <div className="oa-container">
           <Reveal className="oa-center-block">
             <h2 id="faq-h" className="oa-h2">FAQ</h2>
-            <p className="oa-lead">Answers to common questions from owners considering temporary operational coverage.</p>
+            <p className="oa-lead">Straight answers for owners thinking about stepping away.</p>
           </Reveal>
           <Reveal className="oa-faq">
             {FAQ.map((item, i) => (
@@ -352,9 +356,14 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
             <p className="oa-eyebrow">{APPLY.badge}</p>
             <h2 id="apply-h" className="oa-h2 oa-h2-ondark">{APPLY.title}</h2>
             <p className="oa-apply-lede">{APPLY.body}</p>
-            <ul className="oa-clean oa-clean-ondark">
-              {APPLY.points.map((p) => <li key={p}>{p}</li>)}
-            </ul>
+            <ol className="oa-next-steps">
+              {APPLY.steps.map((s, i) => (
+                <li key={s.title}>
+                  <span className="oa-next-num" aria-hidden="true">{i + 1}</span>
+                  <div><strong>{s.title}</strong><span>{s.sub}</span></div>
+                </li>
+              ))}
+            </ol>
           </Reveal>
           <Reveal delay={120}>
             <ApplyForm />
