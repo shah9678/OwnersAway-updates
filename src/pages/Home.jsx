@@ -37,10 +37,7 @@ export default function Home() {
   const currentPath =
     window.location.pathname.replace(/\/+$/, "") || "/";
 
-const canonicalUrl =
-    currentPath === "/"
-        ? "https://ownerawayusa.com/"
-        : `https://ownerawayusa.com${currentPath}`;
+  const canonicalUrl = "https://ownerawayusa.com/";
   const pageSEO = {
   "/": {
     title: "OwnerAway USA | Temporary Operational Coverage",
