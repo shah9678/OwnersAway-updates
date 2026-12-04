@@ -1483,7 +1483,7 @@ ul.oa-clean {
   display: grid;
   place-items: center;
   color: #fff;
-  transition: background .15s, color .15s;
+  transition: background-color .2s ease, color .2s ease;
 }
 
 .oa-footer .oa-social a {
@@ -1493,7 +1493,18 @@ ul.oa-clean {
   color: #fff;
 }
 
-.oa-footer .oa-social a:hover {
+/* Hover only on devices with a real mouse: on phones a tap or a scroll that
+   starts on an icon would otherwise flash (and leave) the gold background. */
+@media (hover: hover) and (pointer: fine) {
+  .oa-footer .oa-social a:hover {
+    background: var(--gold);
+    color: #0a2342;
+    /* Brief delay so a cursor just passing over the icons doesn't flash. */
+    transition-delay: 60ms;
+  }
+}
+
+.oa-footer .oa-social a:focus-visible {
   background: var(--gold);
   color: #0a2342;
 }
