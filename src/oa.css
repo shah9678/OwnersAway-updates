@@ -1483,7 +1483,9 @@ ul.oa-clean {
   display: grid;
   place-items: center;
   color: #fff;
-  transition: background-color .2s ease, color .2s ease;
+  /* Leaving waits briefly before fading, so a resting hand that drifts over
+     the edge for a moment doesn't make the gold flicker on and off. */
+  transition: background-color .25s ease .12s, color .25s ease .12s;
 }
 
 .oa-footer .oa-social a {
@@ -1500,7 +1502,7 @@ ul.oa-clean {
     background: var(--gold);
     color: #0a2342;
     /* Brief delay so a cursor just passing over the icons doesn't flash. */
-    transition-delay: 60ms;
+    transition: background-color .15s ease 60ms, color .15s ease 60ms;
   }
 }
 
