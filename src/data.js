@@ -89,12 +89,13 @@ export const TRUST = [
 
 export const FOUNDER = {
   badge: "Founder Story",
-  title: "Built by an Owner Who Understands the Problem",
-  story: "I wanted to take trips with my family, and I realized my business couldn't run without me. If I felt that just two years in, I can only imagine how it feels for owners who've run their business for decades and still can't step away to spend time with their families.",
-  storyBy: "Shivam Shah, Founder & CEO",
-  body: "OwnerAway exists so owners can step away with confidence, knowing their standards, customers, and team are taken care of.",
+  title: "Built by an Owner. Inspired by Real Life.",
+  story: "I wanted to take trips with my family, but I realized my business couldn't run without me. If I felt that just two years in, I can only imagine how it feels for owners who've dedicated decades to their businesses. Whether it's a vacation, a family emergency, a health concern, or simply a much-needed break, every business owner deserves the freedom to step away.",
+  storyBy: { name: "Shivam Shah", role: "Founder & CEO" },
+  body: "OwnerAway exists so owners can step away with confidence, whatever life brings, knowing their business, customers, team, and standards are taken care of.",
   points: [
     "Created for owner-dependent businesses",
+    "Designed for planned and unexpected absences",
     "Focused on operational coverage, not generic staffing",
     "Starting with entertainment and experience-based businesses",
   ],
@@ -150,6 +151,7 @@ export const FAQ = [
   { q: "Is OwnerAway a staffing agency?", a: "No. A staffing agency fills a shift. We step in to run your day-to-day operations, follow your rules, and send you a daily update while you're away." },
   { q: "How much does coverage cost?", a: "Pricing depends on your business type, how long you'll be away, and what needs to be covered. After a free 20-minute discovery call, we send you a clear quote. There's no commitment until you approve it." },
   { q: "Will I still have control?", a: "Yes. You define the scope, access, limits, and escalation rules before coverage begins." },
+  { q: "Can you cover an unexpected absence?", a: "Yes. Life doesn't always give notice, so we recommend setting up your coverage plan ahead of time. Then, if a family emergency or health concern comes up, we already know how your business runs and can step in quickly. If you don't have a plan yet, reach out anyway. We'll reply within one business day and do our best to arrange coverage as soon as possible." },
   { q: "Do you sign an NDA?", a: "Yes. Confidentiality is a core part of the process because business owners share sensitive operational information." },
   { q: "What if there is an emergency?", a: "Each coverage plan includes emergency escalation procedures and owner approval rules for major decisions." },
 ];

@@ -109,7 +109,7 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
         <div className="oa-container oa-hero-inner">
           <p className="oa-eyebrow oa-fade">{HERO.badge}</p>
           <h1 id="hero-h" className="oa-fade" style={{ animationDelay: ".08s" }}>
-            You Take Off.<br /><span className="oa-gold">We Take Over.</span>
+            Step Away.<br /><span className="oa-gold">Stay Covered.</span>
           </h1>
           <p className="oa-hero-lede oa-fade" style={{ animationDelay: ".16s" }}>{HERO.lede}</p>
           <div className="oa-hero-cta oa-fade" style={{ animationDelay: ".24s" }}>
@@ -258,7 +258,10 @@ const seo = pageSEO[currentPath] || pageSEO["/"];
             <h2 id="fs-h" className="oa-h2">{FOUNDER.title}</h2>
             <figure className="oa-story">
               <blockquote><p>&ldquo;{FOUNDER.story}&rdquo;</p></blockquote>
-              <figcaption>{FOUNDER.storyBy}</figcaption>
+              <figcaption>
+                <span aria-hidden="true">&ndash; </span>
+                <span className="oa-story-name">{FOUNDER.storyBy.name}</span>, {FOUNDER.storyBy.role}
+              </figcaption>
             </figure>
             <p className="oa-lead" style={{ margin: "0 0 16px" }}>{FOUNDER.body}</p>
             <ul className="oa-clean">

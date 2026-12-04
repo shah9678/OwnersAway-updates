@@ -26,7 +26,7 @@ export default function Header() {
       </div>
       <header className="oa-header">
         <div className="oa-container oa-header-inner">
-          <Logo />
+          <Logo animated />
           <nav className="oa-nav" aria-label="Primary">
             {NAV.map((n) => (
               <a key={n.to} href={n.to} onClick={(e) => go(e, n.to)}>{n.label}</a>
