@@ -436,6 +436,41 @@ a {
   display: block;
 }
 
+/* Animated header logo: an inline SVG stacked in the same grid cell as the
+   logo images, shown only while it plays. The images keep defining the
+   size, so nothing shifts; overflow stays visible so the plane is never
+   clipped mid-flight. */
+.oa-logo-stack > .oa-logo-img {
+  grid-area: 1 / 1;
+}
+
+.oa-logo-stack > .oa-logo-tagline {
+  grid-row: 2;
+}
+
+.oa-logo-anim {
+  aspect-ratio: 673 / 192;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.oa-logo-anim[data-state="done"] {
+  display: none;
+}
+
+.oa-logo-anim[data-state="anim"] ~ .oa-logo-img {
+  visibility: hidden;
+}
+
+.oa-logo-anim .oa-la-white,
+[data-theme="dark"] .oa-header .oa-logo-anim .oa-la-color {
+  display: none;
+}
+
+[data-theme="dark"] .oa-header .oa-logo-anim .oa-la-white {
+  display: inline;
+}
+
 /* Theme toggle */
 .oa-theme-btn {
   display: inline-grid;
@@ -1142,11 +1177,18 @@ ul.oa-clean {
   color: var(--text);
 }
 
+/* Signature: the name matches the quote's color so it reads as part of the
+   quote, not the paragraph below; the role stays muted as a subtitle. */
 .oa-story figcaption {
-  margin-top: 8px;
-  font-size: .85rem;
-  font-weight: 700;
+  margin-top: 10px;
+  font-size: .92rem;
+  font-weight: 500;
   color: var(--text-muted);
+}
+
+.oa-story-name {
+  font-weight: 700;
+  color: var(--text);
 }
 
 .oa-formwrap {
@@ -1441,7 +1483,9 @@ ul.oa-clean {
   display: grid;
   place-items: center;
   color: #fff;
-  transition: background .15s, color .15s;
+  /* Leaving waits briefly before fading, so a resting hand that drifts over
+     the edge for a moment doesn't make the gold flicker on and off. */
+  transition: background-color .25s ease .12s, color .25s ease .12s;
 }
 
 .oa-footer .oa-social a {
@@ -1451,7 +1495,18 @@ ul.oa-clean {
   color: #fff;
 }
 
-.oa-footer .oa-social a:hover {
+/* Hover only on devices with a real mouse: on phones a tap or a scroll that
+   starts on an icon would otherwise flash (and leave) the gold background. */
+@media (hover: hover) and (pointer: fine) {
+  .oa-footer .oa-social a:hover {
+    background: var(--gold);
+    color: #0a2342;
+    /* Brief delay so a cursor just passing over the icons doesn't flash. */
+    transition: background-color .15s ease 60ms, color .15s ease 60ms;
+  }
+}
+
+.oa-footer .oa-social a:focus-visible {
   background: var(--gold);
   color: #0a2342;
 }
@@ -1537,13 +1592,18 @@ ul.oa-clean {
     grid-column: span 1;
   }
 
-  .oa-logo-img {
-    height: 40px;
+  /* Phone header logo: large enough for a readable tagline (same 58px-logo
+     proportions as desktop and footer: 10px text per 58px of logo). */
+  .oa-header {
+    --oa-logo-h: 48px;
   }
 
-  /* The hero headline already carries the tagline on phones. */
+  .oa-header .oa-logo-img {
+    height: var(--oa-logo-h);
+  }
+
   .oa-header .oa-logo-tagline {
-    display: none;
+    font-size: calc(var(--oa-logo-h) * 10 / 58);
   }
 
   .oa-header-inner {
@@ -1868,7 +1928,18 @@ section[id] {
   font-weight: 600;
 }
 
+@media (min-width:375px) and (max-width:396px) {
+  /* The full "Request Coverage" button shows here; scale the logo down a
+     little (about 43px at 375 to 48px at 397) so the row fits. */
+  .oa-header {
+    --oa-logo-h: calc(29vw - 67px);
+  }
+}
+
 @media (max-width:374px) {
+  .oa-header {
+    --oa-logo-h: clamp(44px, calc(10vw + 12px), 48px);
+  }
   .oa-cta-more {
     display: none;
   }
