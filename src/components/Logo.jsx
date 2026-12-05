@@ -109,13 +109,16 @@ function Variant({ name, maskId }) {
  * animating; at rest the original <img> logo underneath is visible, so the
  * finished state is exactly the static logo.
  */
-function AnimatedMark({ taglineRef, playerRef, replaySignal, timeline }) {
+function AnimatedMark({ playerRef, replaySignal, timeline }) {
   const svgRef = useRef(null);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
 
   useLayoutEffect(() => {
     const svg = svgRef.current;
-    const player = createLogoPlayer(svg, taglineRef.current, timeline);
+    // The tagline is a later sibling, so its React ref isn't attached yet when
+    // this layout effect runs; the DOM node already exists, so query it.
+    const tagline = svg.parentElement.querySelector(".oa-logo-tagline");
+    const player = createLogoPlayer(svg, tagline, timeline);
     playerRef.current = player;
     let cancelled = false;
     if (!introSeen() && !prefersReducedMotion()) {
@@ -135,7 +138,7 @@ function AnimatedMark({ taglineRef, playerRef, replaySignal, timeline }) {
       player.finish();
       playerRef.current = null;
     };
-  }, [taglineRef, playerRef, timeline]);
+  }, [playerRef, timeline]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -174,7 +177,6 @@ function AnimatedMark({ taglineRef, playerRef, replaySignal, timeline }) {
 export default function Logo({ animated = false, replaySignal = 0, timeline = TIMELINE }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const taglineRef = useRef(null);
   const playerRef = useRef(null);
 
   // Mouse hover only (not touch): a short flourish of the plane, ignored
@@ -212,11 +214,11 @@ export default function Logo({ animated = false, replaySignal = 0, timeline = TI
       onPointerEnter={animated ? onPointerEnter : undefined}
     >
       {animated && (
-        <AnimatedMark taglineRef={taglineRef} playerRef={playerRef} replaySignal={replaySignal} timeline={timeline} />
+        <AnimatedMark playerRef={playerRef} replaySignal={replaySignal} timeline={timeline} />
       )}
       <img className="oa-logo-img oa-logo-img-color" src={logoColor} alt="OwnerAway" />
       <img className="oa-logo-img oa-logo-img-white" src={logoWhite} alt="OwnerAway" aria-hidden="true" />
-      <span ref={taglineRef} className="oa-logo-tagline" aria-hidden="true">You take off. We take over.</span>
+      <span className="oa-logo-tagline" aria-hidden="true">You take off. We take over.</span>
     </a>
   );
 }
