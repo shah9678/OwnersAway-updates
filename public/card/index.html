@@ -158,13 +158,33 @@
       color: var(--muted)
     }
 
+    #manual-copy label {
+      display: block;
+      margin: .55rem 0 .35rem;
+      font-weight: 650
+    }
+
+    #manual-copy input {
+      width: 100%;
+      min-height: 48px;
+      padding: .6rem;
+      border: 1px solid var(--line);
+      border-radius: .55rem;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+      user-select: all
+    }
+
+    #manual-copy small {
+      display: block;
+      margin-top: .35rem;
+      color: var(--muted)
+    }
+
     .share-options {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       margin-top: .7rem
-    }
-
-    #share-native {
-      grid-column: 1 / -1
     }
 
     #share-status:empty {
@@ -217,7 +237,6 @@
         <div class="share-panel" id="share-panel" hidden>
           <strong>Share this card</strong>
           <div class="actions share-options">
-            <button type="button" id="share-native" hidden>Share via device</button>
             <button type="button" id="copy-link" aria-live="polite">Copy link</button>
             <button type="button" id="show-qr" aria-expanded="false" aria-controls="share-qr">Show QR code</button>
           </div>
@@ -225,7 +244,11 @@
           <div id="share-qr" hidden>
             <img class="qr" src="./owneraway-card-qr.png" width="444" height="444" alt="Scan to open ownerawayusa.com/card/">
           </div>
-          <p id="manual-copy" hidden><a href="https://ownerawayusa.com/card/">ownerawayusa.com/card/</a></p>
+          <div id="manual-copy" hidden>
+            <label for="card-link">Card address</label>
+            <input id="card-link" type="url" value="https://ownerawayusa.com/card/" readonly aria-describedby="copy-hint">
+            <small id="copy-hint">Tap the address to select it, then choose Copy. On desktop, press Ctrl+C (Cmd+C on Mac).</small>
+          </div>
         </div>
       </div>
     </header>
