@@ -1,124 +1,598 @@
 <!doctype html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080f20">
-<meta name="robots" content="noindex,follow">
-<meta name="description" content="View both sides of Shivam Shah’s OwnerAway USA business card and save his contact information.">
-<link rel="canonical" href="https://ownerawayusa.com/card/">
-<title>Shivam Shah | OwnerAway USA Business Card</title>
-<style>
-*{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#080f20;--panel:#111d31;--line:#354157;--gold:#f6d388;--muted:#bfcbe0;--ink:#f7f5ef}
-body{margin:0;background:radial-gradient(ellipse at 50% 0,#1c2a43,var(--bg) 38rem);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,sans-serif}
-main{width:min(100%,55rem);margin:auto;padding:clamp(1rem,4vw,2.5rem) clamp(1rem,4vw,1.75rem) 2.5rem}
-header{text-align:center;margin:0 auto 1.35rem}.header-logo{display:block;width:clamp(126px,25vw,166px);height:auto;margin:0 auto .55rem}
-h1{margin:0;font:700 clamp(2rem,7vw,3.25rem)/1.08 Georgia,serif}.muted{color:var(--muted);margin:.55rem 0 0}
-.faces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,3vw,1.5rem)}
-figure{margin:0;min-width:0}figcaption{color:var(--muted);font-size:.86rem;font-weight:650;margin:0 0 .42rem .1rem}figure img{display:block;width:100%;height:auto;border-radius:clamp(12px,4vw,22px);box-shadow:0 12px 34px #0007}
-a{color:var(--ink)}a:focus-visible,summary:focus-visible{outline:3px solid #8bd8fe;outline-offset:4px}
-.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:1.35rem auto 0}.actions a{display:grid;place-items:center;text-align:center;text-decoration:none;font-weight:680;min-height:48px;padding:.65rem .45rem;border:1px solid var(--line);border-radius:.7rem;background:var(--panel)}
-.actions .primary{background:var(--gold);color:#171e2b;border-color:var(--gold)}
-details{margin:1.4rem auto 0;text-align:center;border-top:1px solid var(--line);padding-top:.55rem;color:var(--muted)}summary{cursor:pointer;color:var(--ink);padding:.6rem}.qr{display:block;width:min(210px,100%);height:auto;margin:.5rem auto;border-radius:8px}
-@media(max-width:620px){.faces{grid-template-columns:1fr}.actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f20">
+  <meta name="robots" content="noindex,follow">
+  <meta name="description"
+    content="View both sides of Shivam Shah’s OwnerAway USA business card and save his contact information.">
+  <link rel="canonical" href="https://ownerawayusa.com/card/">
+  <title>Shivam Shah | OwnerAway USA Business Card</title>
+  <style>
+    body {
+      min-height: 100vh;
+      background-repeat: no-repeat;
+      background-color: var(--bg);
+    }
 
-.showcase{display:block;container-type:inline-size;margin:0 auto 1.25rem;padding:0 .35rem;width:min(100%,36rem)}
+    * {
+      box-sizing: border-box
+    }
 
-.stage{display:block;position:relative;width:100%;aspect-ratio:5/3;padding:0;border:0;background:none;perspective:850px;cursor:pointer;touch-action:manipulation;font:inherit;border-radius:12px}
-.flip-switch:focus-visible + .stage{outline:3px solid #8bd8fe;outline-offset:12px}
-.artifact{--depth:1px;--cut:20px;--depth:.33746cqw;--cut:5.1cqw;position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(0deg) rotateY(0deg);transition:transform 1.05s cubic-bezier(.35,.05,.35,1);pointer-events:none}
-.flip-switch:checked + .stage .artifact{transform:rotateX(0deg) rotateY(180deg)}
-.face{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:var(--cut);object-fit:contain;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 13px 28px #0005}
-.face-front{transform:translateZ(var(--depth))}.face-back{transform:rotateY(180deg) translateZ(var(--depth))}
- .rim{position:absolute;display:block;height:calc(2 * var(--depth));background:linear-gradient(112deg,#80511b 0%,#e0ad56 14%,#fff2be 43%,#ba802c 62%,#fae0a1 85%,#966124 100%);backface-visibility:visible;-webkit-backface-visibility:visible}
-.flip-switch{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.label-back,.flip-switch:checked ~ .flip-label .label-front{display:none}
-.flip-switch:checked ~ .flip-label .label-back{display:inline}
-.flip-label{text-align:center;margin:1rem 0 0;color:var(--gold);font-size:.88rem;font-weight:720;letter-spacing:.025em}
-.artwork{padding-top:.25rem;margin-top:.85rem}.artwork .faces{padding:.6rem .2rem .5rem;text-align:left}
-@media(prefers-reduced-motion:reduce){.artifact{transition:none}}
+    :root {
+      color-scheme: dark;
+      --bg: #080f20;
+      --panel: #111d31;
+      --line: #354157;
+      --gold: #f6d388;
+      --muted: #bfcbe0;
+      --ink: #f7f5ef
+    }
 
-.logo-side{background:#0a172c;overflow:hidden}
-.logo-side img{display:block;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;clip-path:inset(15% 9%)}
-.logo-flat{aspect-ratio:5/3;border-radius:clamp(12px,4vw,22px);box-shadow:0 12px 34px #0007}
-.front-side{background:#030f2c;overflow:hidden}
-.front-side img{display:block;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;clip-path:inset(8.5% 1.45% 8% round 5.4% / 9.3%)}
-.front-flat{aspect-ratio:5/3;border-radius:clamp(12px,4vw,22px);box-shadow:0 12px 34px #0007}
-</style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg) radial-gradient(ellipse at 50% 0, #1c2a43, var(--bg) 38rem) no-repeat;
+      color: var(--ink);
+      font: 1rem/1.5 system-ui, -apple-system, sans-serif
+    }
+
+    main {
+      width: min(100%, 55rem);
+      margin: auto;
+      padding: clamp(1rem, 4vw, 2.5rem) clamp(1rem, 4vw, 1.75rem) 2.5rem
+    }
+
+    header {
+      text-align: center;
+      margin: 0 auto 1.35rem
+    }
+
+    .header-brand {
+      width: clamp(196px, 52vw, 220px);
+      margin: 0 auto .7rem
+    }
+
+    .header-logo {
+      display: block;
+      width: 100%;
+      height: auto
+    }
+
+    /* Tagline is live text (not part of the PNG) so it stays crisp and legible at small sizes */
+    .header-tagline {
+      display: flex;
+      align-items: center;
+      gap: .5em;
+      margin: .3rem 0 0;
+      color: #eef4ff;
+      font: 600 .6rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      white-space: nowrap
+    }
+
+    .header-tagline::before,
+    .header-tagline::after {
+      content: "";
+      flex: 1;
+      height: 2px;
+      border-radius: 2px;
+      background: #1ea7ff
+    }
+
+    h1 {
+      margin: 0;
+      font: 700 clamp(2rem, 7vw, 3.25rem)/1.08 Georgia, serif
+    }
+
+    .muted {
+      color: var(--muted);
+      margin: .55rem 0 0
+    }
+
+    .faces {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(1rem, 3vw, 1.5rem)
+    }
+
+    figure {
+      margin: 0;
+      min-width: 0
+    }
+
+    figcaption {
+      color: var(--muted);
+      font-size: .86rem;
+      font-weight: 650;
+      margin: 0 0 .42rem .1rem
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: clamp(12px, 4vw, 22px);
+      box-shadow: 0 12px 34px #0007
+    }
+
+    a {
+      color: var(--ink)
+    }
+
+    a:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #8bd8fe;
+      outline-offset: 4px
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: .55rem;
+      margin: 1.35rem auto 0
+    }
+
+    .actions a {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 680;
+      min-height: 48px;
+      padding: .65rem .45rem;
+      border: 1px solid var(--line);
+      border-radius: .7rem;
+      background: var(--panel)
+    }
+
+    .actions .primary {
+      background: var(--gold);
+      color: #171e2b;
+      border-color: var(--gold)
+    }
+
+    details {
+      margin: 1.4rem auto 0;
+      text-align: center;
+      border-top: 1px solid var(--line);
+      padding-top: .55rem;
+      color: var(--muted)
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--ink);
+      padding: .6rem
+    }
+
+    .qr {
+      display: block;
+      width: min(210px, 100%);
+      height: auto;
+      margin: .5rem auto;
+      border-radius: 8px
+    }
+
+    @media(max-width:620px) {
+      .faces {
+        grid-template-columns: 1fr
+      }
+
+      .actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+      }
+    }
+
+    .showcase {
+      display: block;
+      container-type: inline-size;
+      margin: 0 auto 1.25rem;
+      padding: 0 .35rem;
+      width: min(100%, 36rem)
+    }
+
+    .stage {
+      display: block;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2250/1180;
+      padding: 0;
+      border: 0;
+      background: none;
+      perspective: 850px;
+      cursor: pointer;
+      touch-action: manipulation;
+      font: inherit;
+      border-radius: 12px
+    }
+
+    .flip-switch:focus-visible+.stage {
+      outline: 3px solid #8bd8fe;
+      outline-offset: 12px
+    }
+
+    .stage {
+      --flip-time: 1.05s
+    }
+
+    .artifact {
+      --depth: 1px;
+      --depth: .33746cqw;
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      transform: rotateX(0deg) rotateY(0deg);
+      transition: transform var(--flip-time) cubic-bezier(.35, .05, .35, 1);
+      pointer-events: none
+    }
+
+    .flip-switch:checked+.stage .artifact {
+      transform: rotateX(0deg) rotateY(180deg)
+    }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden
+    }
+
+    .face-front {
+      transform: translateZ(var(--depth))
+    }
+
+    .face-back {
+      transform: rotateY(180deg) translateZ(var(--depth))
+    }
+
+    .rim {
+      position: absolute;
+      display: block;
+      height: calc(2 * var(--depth));
+      background: linear-gradient(112deg, #80511b 0%, #e0ad56 14%, #fff2be 43%, #ba802c 62%, #fae0a1 85%, #966124 100%);
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible
+    }
+
+    .flip-switch {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap
+    }
+
+    .label-back,
+    .flip-switch:checked~.flip-label .label-front {
+      display: none
+    }
+
+    .flip-switch:checked~.flip-label .label-back {
+      display: inline
+    }
+
+    .flip-label {
+      text-align: center;
+      margin: 1rem 0 0;
+      color: var(--gold);
+      font-size: .88rem;
+      font-weight: 720;
+      letter-spacing: .025em
+    }
+
+    .artwork {
+      padding-top: .25rem;
+      margin-top: .85rem
+    }
+
+    .artwork .faces {
+      padding: .6rem .2rem .5rem;
+      text-align: left
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .artifact {
+        transition: none
+      }
+    }
+
+
+    .logo-side img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none
+    }
+
+    .logo-flat {
+      aspect-ratio: 5/3;
+      border-radius: clamp(12px, 4vw, 22px);
+      box-shadow: 0 12px 34px #0007
+    }
+
+    .front-side img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none
+    }
+
+    .front-flat {
+      aspect-ratio: 5/3;
+      border-radius: clamp(12px, 4vw, 22px);
+      box-shadow: 0 12px 34px #0007
+    }
+
+    /* Only the original artwork is shown at rest. The foil edge is visible during motion only. */
+    .still-face {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      visibility: hidden;
+      pointer-events: none
+    }
+
+    .flip-switch:not(:checked)+.stage .still-front,
+    .flip-switch:checked+.stage .still-back {
+      visibility: visible
+    }
+
+    .artifact {
+      visibility: hidden
+    }
+
+    .stage.is-turning .artifact {
+      visibility: visible
+    }
+
+    .stage.is-turning .still-face {
+      visibility: hidden !important
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      .stage {
+        --flip-time: 0s
+      }
+    }
+
+    .card-face-art {
+      display: block;
+      width: 100%;
+      height: 100%
+    }
+
+    .card-art-source {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none
+    }
+
+    .tap-icon {
+      display: inline-block;
+      width: 1.15em;
+      height: 1.15em;
+      margin-right: .35em;
+      vertical-align: -.22em
+    }
+  </style>
 </head>
+
 <body>
-<main>
-<header>
-<img class="header-logo" src="./owneraway-header-logo.png" width="673" height="192" alt="OwnerAway USA">
-<h1>Shivam Shah</h1>
-<p class="muted">Founder · Temporary on-site management coverage</p>
-</header>
-<section class="showcase" aria-label="Interactive gold-edge business card">
-<input type="checkbox" class="flip-switch" id="flip-card" aria-label="Show back of business card">
-<label class="stage" for="flip-card">
-<span class="artifact" aria-hidden="true">
-<i class="rim" style="left:95.2989%;top:0.0523%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(0.07854rad) rotateX(90deg)"></i>
-<i class="rim" style="left:96.0869%;top:0.2603%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(0.23562rad) rotateX(90deg)"></i>
-<i class="rim" style="left:96.8457%;top:0.6712%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(0.39270rad) rotateX(90deg)"></i>
-<i class="rim" style="left:97.5565%;top:1.2749%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(0.54978rad) rotateX(90deg)"></i>
-<i class="rim" style="left:98.2020%;top:2.0565%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(0.70686rad) rotateX(90deg)"></i>
-<i class="rim" style="left:98.7661%;top:2.9967%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(0.86394rad) rotateX(90deg)"></i>
-<i class="rim" style="left:99.2351%;top:4.0725%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(1.02102rad) rotateX(90deg)"></i>
-<i class="rim" style="left:99.5973%;top:5.2572%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(1.17810rad) rotateX(90deg)"></i>
-<i class="rim" style="left:99.8438%;top:6.5218%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(1.33518rad) rotateX(90deg)"></i>
-<i class="rim" style="left:99.9686%;top:7.8352%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(1.49226rad) rotateX(90deg)"></i>
-<i class="rim" style="left:100.0000%;top:50.0000%;width:49.8500%;transform:translate(-50%,-50%) rotateZ(1.57080rad) rotateX(90deg)"></i>
-<i class="rim" style="left:99.9686%;top:92.1648%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(1.64934rad) rotateX(90deg)"></i>
-<i class="rim" style="left:99.8438%;top:93.4782%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(1.80642rad) rotateX(90deg)"></i>
-<i class="rim" style="left:99.5973%;top:94.7428%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(1.96350rad) rotateX(90deg)"></i>
-<i class="rim" style="left:99.2351%;top:95.9275%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(2.12058rad) rotateX(90deg)"></i>
-<i class="rim" style="left:98.7661%;top:97.0033%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(2.27765rad) rotateX(90deg)"></i>
-<i class="rim" style="left:98.2020%;top:97.9435%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(2.43473rad) rotateX(90deg)"></i>
-<i class="rim" style="left:97.5565%;top:98.7251%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(2.59181rad) rotateX(90deg)"></i>
-<i class="rim" style="left:96.8457%;top:99.3288%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(2.74889rad) rotateX(90deg)"></i>
-<i class="rim" style="left:96.0869%;top:99.7397%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(2.90597rad) rotateX(90deg)"></i>
-<i class="rim" style="left:95.2989%;top:99.9477%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(3.06305rad) rotateX(90deg)"></i>
-<i class="rim" style="left:50.0000%;top:100.0000%;width:89.8500%;transform:translate(-50%,-50%) rotateZ(3.14159rad) rotateX(90deg)"></i>
-<i class="rim" style="left:4.7011%;top:99.9477%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-3.06305rad) rotateX(90deg)"></i>
-<i class="rim" style="left:3.9131%;top:99.7397%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-2.90597rad) rotateX(90deg)"></i>
-<i class="rim" style="left:3.1543%;top:99.3288%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-2.74889rad) rotateX(90deg)"></i>
-<i class="rim" style="left:2.4435%;top:98.7251%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-2.59181rad) rotateX(90deg)"></i>
-<i class="rim" style="left:1.7980%;top:97.9435%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-2.43473rad) rotateX(90deg)"></i>
-<i class="rim" style="left:1.2339%;top:97.0033%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-2.27765rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.7649%;top:95.9275%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-2.12058rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.4027%;top:94.7428%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-1.96350rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.1562%;top:93.4782%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-1.80642rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.0314%;top:92.1648%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-1.64934rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.0000%;top:50.0000%;width:49.8500%;transform:translate(-50%,-50%) rotateZ(-1.57080rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.0314%;top:7.8352%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-1.49226rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.1562%;top:6.5218%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-1.33518rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.4027%;top:5.2572%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-1.17810rad) rotateX(90deg)"></i>
-<i class="rim" style="left:0.7649%;top:4.0725%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-1.02102rad) rotateX(90deg)"></i>
-<i class="rim" style="left:1.2339%;top:2.9967%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-0.86394rad) rotateX(90deg)"></i>
-<i class="rim" style="left:1.7980%;top:2.0565%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-0.70686rad) rotateX(90deg)"></i>
-<i class="rim" style="left:2.4435%;top:1.2749%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-0.54978rad) rotateX(90deg)"></i>
-<i class="rim" style="left:3.1543%;top:0.6712%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-0.39270rad) rotateX(90deg)"></i>
-<i class="rim" style="left:3.9131%;top:0.2603%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-0.23562rad) rotateX(90deg)"></i>
-<i class="rim" style="left:4.7011%;top:0.0523%;width:0.8503%;transform:translate(-50%,-50%) rotateZ(-0.07854rad) rotateX(90deg)"></i>
-<i class="rim" style="left:50.0000%;top:0.0000%;width:89.8500%;transform:translate(-50%,-50%) rotateZ(0.00000rad) rotateX(90deg)"></i>
-<span class="face face-front front-side"><img src="./front.png" width="2250" height="1350" alt=""></span>
-<span class="face face-back logo-side"><img src="./back.png" width="2250" height="1350" alt=""></span>
-</span>
-</label>
-<p class="flip-label" aria-hidden="true"><span class="label-front">↻ Tap to see the back</span><span class="label-back">↻ Tap to see the front</span></p>
-</section>
+  <svg class="card-art-source" aria-hidden="true" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <defs>
+      <clipPath id="card-silhouette" clipPathUnits="userSpaceOnUse">
+        <rect width="2250" height="1180" rx="154" />
+      </clipPath>
+      <linearGradient id="card-gold" x1="0" y1=".20" x2="1" y2=".67">
+        <stop offset="0%" stop-color="#bc7b24" />
+        <stop offset="12%" stop-color="#f3b53f" />
+        <stop offset="28%" stop-color="#fff3a3" />
+        <stop offset="44%" stop-color="#df9d2a" />
+        <stop offset="58%" stop-color="#b87920" />
+        <stop offset="73%" stop-color="#fcd662" />
+        <stop offset="88%" stop-color="#f4b344" />
+        <stop offset="100%" stop-color="#d08e2e" />
+      </linearGradient>
+      <g id="design-front">
+        <g clip-path="url(#card-silhouette)">
+          <image href="./front.png" xlink:href="./front.png" x="-24.5232" y="-106.2670" width="2299.0463"
+            height="1379.4278" />
+          <rect x="8.5" y="8.5" width="2233" height="1163" rx="145.5" fill="none" stroke="url(#card-gold)"
+            stroke-width="17" />
+        </g>
+      </g>
+      <g id="design-back">
+        <g clip-path="url(#card-silhouette)">
+          <image href="./back.png" xlink:href="./back.png" x="-149.5468" y="-176.7372" width="2549.0937"
+            height="1529.4562" />
+          <rect x="8.5" y="8.5" width="2233" height="1163" rx="145.5" fill="none" stroke="url(#card-gold)"
+            stroke-width="17" />
+        </g>
+      </g>
+    </defs>
+  </svg>
+  <main>
+    <header>
+      <div class="header-brand">
+        <img class="header-logo" src="./owneraway-header-wordmark.png" width="673" height="182" alt="OwnerAway USA">
+        <p class="header-tagline">You take off. We take over.</p>
+      </div>
+      <h1>Shivam Shah</h1>
+      <p class="muted">Founder · Temporary on-site management coverage</p>
+    </header>
+    <section class="showcase" aria-label="Interactive gold-edge business card">
+      <input type="checkbox" class="flip-switch" id="flip-card" aria-label="Show back of business card">
+      <label class="stage" for="flip-card">
+        <span class="artifact" aria-hidden="true">
+          <i class="rim"
+            style="left:93.69091%;top:0.08034%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(0.078540rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:94.74843%;top:0.39972%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(0.235619rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:95.76674%;top:1.03061%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(0.392699rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:96.72074%;top:1.95747%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(0.549779rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:97.58696%;top:3.15750%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(0.706858rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:98.34407%;top:4.60113%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(0.863938rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:98.97341%;top:6.25282%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(1.021018rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:99.45950%;top:8.07190%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(1.178097rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:99.79037%;top:10.01358%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(1.335177rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:99.95787%;top:12.03005%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(1.492257rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:99.95787%;top:87.96995%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(1.649336rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:99.79037%;top:89.98642%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(1.806416rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:99.45950%;top:91.92810%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(1.963495rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:98.97341%;top:93.74718%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(2.120575rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:98.34407%;top:95.39887%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(2.277655rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:97.58696%;top:96.84250%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(2.434734rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:96.72074%;top:98.04253%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(2.591814rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:95.76674%;top:98.96939%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(2.748894rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:94.74843%;top:99.60028%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(2.905973rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:93.69091%;top:99.91966%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(3.063053rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:6.30909%;top:99.91966%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-3.063053rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:5.25157%;top:99.60028%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-2.905973rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:4.23326%;top:98.96939%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-2.748894rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:3.27926%;top:98.04253%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-2.591814rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:2.41304%;top:96.84250%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-2.434734rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:1.65593%;top:95.39887%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-2.277655rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:1.02659%;top:93.74718%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-2.120575rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:0.54050%;top:91.92810%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-1.963495rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:0.20963%;top:89.98642%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-1.806416rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:0.04213%;top:87.96995%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-1.649336rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:0.04213%;top:12.03005%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-1.492257rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:0.20963%;top:10.01358%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-1.335177rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:0.54050%;top:8.07190%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-1.178097rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:1.02659%;top:6.25282%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-1.021018rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:1.65593%;top:4.60113%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-0.863938rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:2.41304%;top:3.15750%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-0.706858rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:3.27926%;top:1.95747%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-0.549779rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:4.23326%;top:1.03061%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-0.392699rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:5.25157%;top:0.39972%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-0.235619rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:6.30909%;top:0.08034%;width:1.07402%;transform:translate(-50%,-50%) rotateZ(-0.078540rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:50.00000%;top:0.00000%;width:86.31111%;transform:translate(-50%,-50%) rotateZ(0.000000rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:100.00000%;top:50.00000%;width:38.75556%;transform:translate(-50%,-50%) rotateZ(1.570796rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:50.00000%;top:100.00000%;width:86.31111%;transform:translate(-50%,-50%) rotateZ(3.141593rad) rotateX(90deg)"></i>
+          <i class="rim"
+            style="left:0.00000%;top:50.00000%;width:38.75556%;transform:translate(-50%,-50%) rotateZ(-1.570796rad) rotateX(90deg)"></i>
+          <span class="face face-front front-side"><svg class="card-face-art" viewBox="0 0 2250 1180">
+              <use href="#design-front" />
+            </svg></span>
+          <span class="face face-back logo-side"><svg class="card-face-art" viewBox="0 0 2250 1180">
+              <use href="#design-back" />
+            </svg></span>
+        </span>
+        <span class="still-face still-front front-side" aria-hidden="true"><svg class="card-face-art"
+            viewBox="0 0 2250 1180">
+            <use href="#design-front" />
+          </svg></span>
+        <span class="still-face still-back logo-side" aria-hidden="true"><svg class="card-face-art"
+            viewBox="0 0 2250 1180">
+            <use href="#design-back" />
+          </svg></span>
+      </label>
+      <p class="flip-label" aria-hidden="true"><span class="label-front"><svg class="tap-icon" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+            focusable="false">
+            <path
+              d="M9 12V4a1.5 1.5 0 0 1 3 0v7-1a1.5 1.5 0 0 1 3 0v2-1a1.5 1.5 0 0 1 3 0v2-1a1.5 1.5 0 0 1 3 0v3.3a6 6 0 0 1-6 6h-1.6a6 6 0 0 1-4.8-2.4l-4.1-5.5a1.55 1.55 0 0 1 2.35-2l2.15 2.1" />
+          </svg>Tap the card to see the back</span><span class="label-back"><svg class="tap-icon" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+            focusable="false">
+            <path
+              d="M9 12V4a1.5 1.5 0 0 1 3 0v7-1a1.5 1.5 0 0 1 3 0v2-1a1.5 1.5 0 0 1 3 0v2-1a1.5 1.5 0 0 1 3 0v3.3a6 6 0 0 1-6 6h-1.6a6 6 0 0 1-4.8-2.4l-4.1-5.5a1.55 1.55 0 0 1 2.35-2l2.15 2.1" />
+          </svg>Tap the card to see the front</span></p>
+    </section>
 
-<nav class="actions" aria-label="Contact and website">
-<a class="primary" href="./shivam-shah.vcf">Save contact</a>
-<a href="tel:+17756868696">Call</a>
-<a href="mailto:inquiry@ownerawayusa.com">Email</a>
-<a href="https://ownerawayusa.com/">Visit website</a>
-</nav>
+    <nav class="actions" aria-label="Contact and website">
+      <a class="primary" href="./shivam-shah.vcf">Save contact</a>
+      <a href="tel:+17756868696">Call</a>
+      <a href="mailto:inquiry@ownerawayusa.com">Email</a>
+      <a href="https://ownerawayusa.com/">Visit website</a>
+    </nav>
 
-<details><summary>Show QR to share this card</summary>
-<img class="qr" src="./owneraway-card-qr.png" width="444" height="444" alt="Scan to open ownerawayusa.com/card/">
-<p><a href="https://ownerawayusa.com/card/">ownerawayusa.com/card/</a></p></details>
-</main>
+    <details>
+      <summary>Show QR to share this card</summary>
+      <img class="qr" src="./owneraway-card-qr.png" width="444" height="444" alt="Scan to open ownerawayusa.com/card/">
+      <p><a href="https://ownerawayusa.com/card/">ownerawayusa.com/card/</a></p>
+    </details>
+  </main>
+  <script>
+    (() => {
+      const toggle = document.getElementById('flip-card');
+      const stage = document.querySelector('.stage');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      let timer;
+      const finish = () => {
+        clearTimeout(timer);
+        stage.classList.remove('is-turning');
+      };
+      toggle.addEventListener('change', () => {
+        clearTimeout(timer);
+        if (reducedMotion.matches) { finish(); return; }
+        stage.classList.add('is-turning');
+        // Leave the stationary face visible only after the spin has finished.
+        const duration = parseFloat(getComputedStyle(stage).getPropertyValue('--flip-time'));
+        timer = setTimeout(finish, (Number.isFinite(duration) ? duration * 1000 : 1050) + 30);
+      });
+      stage.addEventListener('transitionend', event => {
+        if (event.target.classList.contains('artifact') && event.propertyName === 'transform') finish();
+      });
+      reducedMotion.addEventListener?.('change', event => { if (event.matches) finish(); });
+    })();
+  </script>
 </body>
+
 </html>
