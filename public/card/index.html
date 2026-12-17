@@ -182,16 +182,16 @@
     .showcase {
       display: block;
       margin: 0 auto;
-      padding: 0 .35rem;
-      width: min(100%, 36rem)
+      width: min(100%, 36rem);
+      aspect-ratio: 2250 / 1186
     }
 
     .showcase img {
       display: block;
       width: 100%;
-      height: auto;
-      border-radius: clamp(12px, 4vw, 22px);
-      box-shadow: 0 12px 34px #0007
+      height: 100%;
+      object-fit: cover;
+      border-radius: 6.7% / 12.6%
     }
 
     @media (max-width: 620px) {
@@ -241,67 +241,7 @@
       <a href="https://ownerawayusa.com/">Visit website</a>
     </nav>
   </main>
-  <script>
-    (() => {
-      const shareButton = document.getElementById('share-card');
-      const sharePanel = document.getElementById('share-panel');
-      const nativeShare = document.getElementById('share-native');
-      const copyButton = document.getElementById('copy-link');
-      const qrButton = document.getElementById('show-qr');
-      const qr = document.getElementById('share-qr');
-      const status = document.getElementById('share-status');
-      const manualCopy = document.getElementById('manual-copy');
-      const url = manualCopy.querySelector('a').href;
-
-      shareButton.addEventListener('click', () => {
-        sharePanel.hidden = !sharePanel.hidden;
-        shareButton.setAttribute('aria-expanded', String(!sharePanel.hidden));
-        if (!sharePanel.hidden) {
-          copyButton.textContent = 'Copy link';
-          copyButton.removeAttribute('data-copied');
-          manualCopy.hidden = true;
-          status.textContent = '';
-        }
-      });
-
-      qrButton.addEventListener('click', () => {
-        qr.hidden = !qr.hidden;
-        qrButton.setAttribute('aria-expanded', String(!qr.hidden));
-        qrButton.textContent = qr.hidden ? 'Show QR code' : 'Hide QR code';
-      });
-
-      copyButton.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(url);
-          copyButton.textContent = 'Copied!';
-          copyButton.setAttribute('data-copied', '');
-          manualCopy.hidden = true;
-          status.textContent = '';
-        } catch {
-          copyButton.textContent = 'Copy link';
-          copyButton.removeAttribute('data-copied');
-          manualCopy.hidden = false;
-          status.textContent = 'Could not copy the link. You can copy the address below or use the QR code.';
-        }
-      });
-
-      if (typeof navigator.share === 'function') {
-        nativeShare.hidden = false;
-        nativeShare.addEventListener('click', async () => {
-          status.textContent = '';
-          try {
-            await navigator.share({ title: document.title, url });
-          } catch (error) {
-            if (error.name !== 'AbortError') {
-              status.textContent = 'Could not open sharing. Try copying the link or using the QR code.';
-            }
-          }
-        });
-      }
-
-      shareButton.hidden = false;
-    })();
-  </script>
+  <script src="/js/card.js"></script>
 </body>
 
 </html>
