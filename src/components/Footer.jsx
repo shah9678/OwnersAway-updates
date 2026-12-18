@@ -50,6 +50,8 @@ export default function Footer() {
             <a href="/terms">Terms of Service</a>
             <span aria-hidden="true">·</span>
             <a href="/accessibility">Accessibility</a>
+            <span aria-hidden="true">·</span>
+            <button type="button" className="oa-privacy-choices" data-oa-privacy-choices>Privacy Choices</button>
           </nav>
         </div>
       </div>

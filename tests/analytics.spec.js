@@ -1,0 +1,1041 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+// Analytics tests. Every Google/GTM request is intercepted: gtm.js is
+// replaced with a stub and all other external hosts are aborted, so nothing
+// here reaches Google and the suite can assert exactly what the site would
+// send. The production CSP from public/_headers is applied to every page
+// (minus upgrade-insecure-requests, which does not apply to http://localhost).
+
+const GA_ID = "G-KKH9J3T42S";
+const GTM_URL = "https://www.googletagmanager.com/gtm.js?id=GTM-NLGDMCHC";
+const QR_QUERY = "utm_source=gnht&utm_medium=print&utm_campaign=calendar_2027&utm_content=qr_code";
+const QR_PATH = `/?${QR_QUERY}`;
+
+const headersFile = readFileSync("public/_headers", "utf8");
+const CSP = headersFile
+  .split("\n")
+  .find((line) => line.trim().startsWith("Content-Security-Policy:"))
+  .trim()
+  .slice("Content-Security-Policy:".length)
+  .trim();
+const TEST_CSP = CSP.replace(/;\s*upgrade-insecure-requests/, "");
+
+const PII = {
+  name: "Jane Testerson",
+  business: "Zebra Widgets LLC",
+  email: "jane.testerson@example.com",
+  phone: "(775) 555-0142",
+  city: "Renoville",
+  concern: "Our secret staffing concern",
+};
+const PII_FRAGMENTS = [
+  "Jane", "Testerson", "Zebra", "Widgets", "example.com", "555-0142", "5550142", "Renoville", "secret staffing",
+];
+
+// ------------------------------------------------------------------ helpers
+
+async function instrument(page, { web3forms = "success" } = {}) {
+  const net = { external: [], formPosts: [], web3forms };
+
+  await page.addInitScript(() => {
+    window.__csp = [];
+    document.addEventListener("securitypolicyviolation", (e) => {
+      window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`);
+    });
+    // Keep tests on the page: contact and social links would otherwise try to
+    // open mail/phone handlers or external tabs.
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (a && (/^(mailto|tel):/i.test(a.getAttribute("href")) || a.target === "_blank")) e.preventDefault();
+    });
+  });
+
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+
+    if (url.hostname === "localhost") {
+      if (request.resourceType() === "document") {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          headers: { ...response.headers(), "content-security-policy": TEST_CSP },
+        });
+      } else {
+        await route.continue();
+      }
+      return;
+    }
+
+    if (url.hostname === "api.web3forms.com") {
+      const cors = {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "*",
+        "access-control-allow-methods": "POST, OPTIONS",
+      };
+      if (request.method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: cors });
+        return;
+      }
+      net.formPosts.push(request.postDataJSON());
+      if (net.web3forms === "network") {
+        await route.abort("failed");
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: cors,
+        contentType: "application/json",
+        body: JSON.stringify(
+          net.web3forms === "success" ? { success: true } : { success: false, message: "Rejected" },
+        ),
+      });
+      return;
+    }
+
+    net.external.push(request.url());
+    if (request.url() === GTM_URL) {
+      await route.fulfill({
+        contentType: "application/javascript",
+        body: "window.__gtmStubLoaded = (window.__gtmStubLoaded || 0) + 1;",
+      });
+      return;
+    }
+    await route.abort();
+  });
+
+  return net;
+}
+
+const readDataLayer = (page) =>
+  page.evaluate(() =>
+    window.dataLayer.map((item) =>
+      Object.prototype.toString.call(item) === "[object Arguments]"
+        ? { gtag: Array.from(item) }
+        : JSON.parse(JSON.stringify(item)),
+    ),
+  );
+
+const eventsOf = async (page, name) => (await readDataLayer(page)).filter((item) => item.event === name);
+const pageViews = (page) => eventsOf(page, "oa_page_view");
+const googleRequests = (net) => net.external.filter((u) => /google|gtm/i.test(u));
+const isClick = (item) => /_click$/.test(item.event || "");
+
+const banner = (page) => page.getByRole("dialog", { name: "Analytics and privacy choices" });
+const accept = (page) => page.getByRole("button", { name: "Accept analytics" });
+const reject = (page) => page.getByRole("button", { name: "Reject analytics" });
+
+async function open(page, url = "/", options = {}) {
+  const net = await instrument(page, options);
+  await page.goto(url, options.referer ? { referer: options.referer } : undefined);
+  return net;
+}
+
+async function openAccepted(page, url = "/", options = {}) {
+  const net = await open(page, url, options);
+  await accept(page).click();
+  await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+  return net;
+}
+
+async function fillRequestForm(page) {
+  await page.locator("#fullName").fill(PII.name);
+  await page.locator("#businessName").fill(PII.business);
+  await page.locator("#email").fill(PII.email);
+  await page.locator("#phone").fill(PII.phone);
+  await page.locator("#city").fill(PII.city);
+  await page.locator("#state").selectOption("NV");
+  await page.locator("#businessType").selectOption({ index: 1 });
+  await page.locator("#revenue").selectOption({ index: 1 });
+  await page.locator("#concern").fill(PII.concern);
+  await page.locator("#termsAccepted").check();
+}
+
+const submitRequest = (page) => page.locator(".oa-form-card .oa-btn-block");
+
+// The form treats submissions in its first 3 seconds as bots.
+const waitForHumanSpeed = (page) => page.waitForTimeout(3300);
+
+const contrast = (page, selector) =>
+  page.evaluate((sel) => {
+    const parse = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = ([r, g, b]) => {
+      const f = (v) => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const fg = lum(parse(getComputedStyle(document.querySelector(sel)).color));
+    const bg = lum(parse(getComputedStyle(document.querySelector("#oa-ac")).backgroundColor));
+    const [hi, lo] = fg > bg ? [fg, bg] : [bg, fg];
+    return (hi + 0.05) / (lo + 0.05);
+  }, selector);
+
+// ------------------------------------------------------------------ static
+
+test.describe("configuration", () => {
+  test("uses GTM only: no gtag.js library, no inline scripts, no ad pixels", () => {
+    const sources = ["index.html", "public/card/index.html", "public/js/analytics.js"].map((f) =>
+      readFileSync(f, "utf8"),
+    );
+    for (const source of sources) {
+      expect(source).not.toMatch(/googletagmanager\.com\/gtag\/js/);
+      expect(source).not.toMatch(/connect\.facebook\.net|fbq\(|googleadservices|doubleclick/);
+    }
+    for (const file of ["index.html", "public/card/index.html"]) {
+      const html = readFileSync(file, "utf8");
+      const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/g)];
+      expect(inline).toHaveLength(0);
+      expect(html).not.toMatch(/googletagmanager|G-KKH9J3T42S|GTM-NLGDMCHC/);
+    }
+    expect(sources[2]).toContain('"GTM-NLGDMCHC"');
+    expect(sources[2]).toContain('"G-KKH9J3T42S"');
+  });
+
+  test("CSP only gains the Google hosts analytics needs", () => {
+    const directives = Object.fromEntries(
+      CSP.split(";").map((d) => {
+        const [name, ...values] = d.trim().split(/\s+/);
+        return [name, values];
+      }),
+    );
+    expect(directives["script-src"]).toEqual(["'self'", "https://www.googletagmanager.com"]);
+    expect(directives["connect-src"]).toEqual([
+      "'self'",
+      "https://api.web3forms.com",
+      "https://www.googletagmanager.com",
+      "https://*.google-analytics.com",
+      "https://analytics.google.com",
+      "https://*.analytics.google.com",
+      "https://www.google.com",
+    ]);
+    expect(directives["img-src"]).toEqual([
+      "'self'",
+      "data:",
+      "https://www.googletagmanager.com",
+      "https://*.google-analytics.com",
+    ]);
+    expect(directives["default-src"]).toEqual(["'self'"]);
+    expect(CSP).not.toMatch(/unsafe-eval/);
+    expect(directives["script-src"].join(" ")).not.toMatch(/unsafe-inline/);
+    expect(CSP).not.toMatch(/(^|\s)\*(\s|;|$)/);
+    expect(directives["frame-ancestors"]).toEqual(["'none'"]);
+    expect(directives["object-src"]).toEqual(["'none'"]);
+  });
+
+  test("SEO metadata, sitemap and robots are untouched", () => {
+    const html = readFileSync("index.html", "utf8");
+    expect(html).toMatch(/rel="canonical"\s+id="canonical-link"\s+href="https:\/\/ownerawayusa\.com\/"/);
+    expect(html).toContain('content="index, follow, max-image-preview:large');
+    expect(html).toContain("/js/canonical-init.js");
+    const card = readFileSync("public/card/index.html", "utf8");
+    expect(card).toContain('<link rel="canonical" href="https://ownerawayusa.com/card/">');
+    expect(card).toContain('<meta name="robots" content="noindex,follow">');
+    expect(readFileSync("public/robots.txt", "utf8")).toContain("Sitemap: https://ownerawayusa.com/sitemap.xml");
+    expect(readFileSync("public/sitemap.xml", "utf8").match(/<loc>/g)).toHaveLength(4);
+  });
+});
+
+// ------------------------------------------------------------------ consent
+
+test.describe("consent", () => {
+  test("nothing loads or is sent before a choice, even after interaction", async ({ page }) => {
+    const net = await open(page);
+    await expect(banner(page)).toBeVisible();
+
+    await page.locator(".oa-header-cta").click();
+    await page.waitForTimeout(300);
+
+    expect(googleRequests(net)).toEqual([]);
+    expect(await page.evaluate(() => window.__gtmStubLoaded)).toBeUndefined();
+    const layer = await readDataLayer(page);
+    expect(layer).toHaveLength(1);
+    expect(layer[0].gtag.slice(0, 2)).toEqual(["consent", "default"]);
+    expect(layer[0].gtag[2]).toEqual({
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      analytics_storage: "denied",
+    });
+    expect(await page.evaluate((id) => window[`ga-disable-${id}`], GA_ID)).toBe(true);
+    expect(await page.context().cookies()).toEqual([]);
+  });
+
+  test("Accept loads GTM exactly once, grants analytics only, and never advertising", async ({ page }) => {
+    const net = await open(page);
+    await accept(page).click();
+
+    await expect.poll(() => page.evaluate(() => window.__gtmStubLoaded)).toBe(1);
+    expect(googleRequests(net)).toEqual([GTM_URL]);
+    expect(await page.evaluate(() => window.__csp)).toEqual([]);
+    await expect(banner(page)).toHaveCount(0);
+
+    const layer = await readDataLayer(page);
+    const updates = layer.filter((i) => i.gtag && i.gtag[1] === "update");
+    expect(updates).toEqual([{ gtag: ["consent", "update", { analytics_storage: "granted" }] }]);
+    expect(JSON.stringify(layer)).not.toMatch(/"ad_(storage|user_data|personalization)":"granted"/);
+    expect(await page.evaluate((id) => window[`ga-disable-${id}`], GA_ID)).toBe(false);
+    expect(await page.evaluate(() => window.OwnerAwayAnalytics.getConsent())).toBe("granted");
+  });
+
+  test("Accept and Reject are equally prominent", async ({ page }) => {
+    await open(page);
+    const style = (button) =>
+      button.evaluate((el) => {
+        const s = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return [s.fontSize, s.fontWeight, s.color, s.backgroundColor, s.borderTopWidth, s.borderTopColor, r.width, r.height];
+      });
+    expect(await style(accept(page))).toEqual(await style(reject(page)));
+  });
+
+  test("Reject keeps everything off and is remembered across pages", async ({ page }) => {
+    const net = await open(page);
+    await reject(page).click();
+    await expect(banner(page)).toHaveCount(0);
+
+    await page.reload();
+    await expect(banner(page)).toHaveCount(0);
+    await page.goto("/card/");
+    await expect(banner(page)).toHaveCount(0);
+
+    expect(googleRequests(net)).toEqual([]);
+    expect(await page.evaluate(() => window.__gtmStubLoaded)).toBeUndefined();
+    expect(await pageViews(page)).toEqual([]);
+    expect(await page.evaluate(() => window.OwnerAwayAnalytics.getConsent())).toBe("denied");
+  });
+
+  test("an accepted choice carries to the standalone card page", async ({ page }) => {
+    await openAccepted(page);
+    await page.goto("/card/");
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0]).toMatchObject({ page_path: "/card/", page_title: "Business Card" });
+    await expect(banner(page)).toHaveCount(0);
+  });
+
+  test("withdrawal stops tracking, clears Google cookies, and keeps unrelated cookies", async ({ page, context, baseURL }) => {
+    const net = await openAccepted(page);
+    await context.addCookies([
+      { name: "_ga", value: "GA1.1.123.456", url: baseURL },
+      { name: `_ga_${GA_ID.slice(2)}`, value: "GS1.1.1.1", url: baseURL },
+      { name: "unrelated", value: "keep", url: baseURL },
+    ]);
+
+    await page.locator(".oa-footer [data-oa-privacy-choices]").click();
+    await expect(banner(page)).toBeFocused();
+    await expect(banner(page)).toContainText("Analytics is currently on.");
+    await reject(page).click();
+    await expect(banner(page)).toHaveCount(0);
+
+    expect((await context.cookies()).map((c) => c.name)).toEqual(["unrelated"]);
+    expect(await page.evaluate((id) => window[`ga-disable-${id}`], GA_ID)).toBe(true);
+    const updates = (await readDataLayer(page)).filter((i) => i.gtag && i.gtag[1] === "update");
+    expect(updates.at(-1)).toEqual({ gtag: ["consent", "update", { analytics_storage: "denied" }] });
+
+    const before = (await readDataLayer(page)).length;
+    await page.locator(".oa-nav a[href='/faq']").click();
+    await page.locator(".oa-header-cta").click();
+    await page.waitForTimeout(300);
+    expect((await readDataLayer(page)).length).toBe(before);
+
+    await page.reload();
+    expect(googleRequests(net)).toEqual([GTM_URL]);
+    expect(await page.evaluate(() => window.__gtmStubLoaded)).toBeUndefined();
+  });
+
+  test("tracking can be turned back on from Privacy Choices", async ({ page }) => {
+    await open(page, "/privacy");
+    await reject(page).click();
+    await page.locator("button[data-oa-privacy-choices]").last().click();
+    await expect(banner(page)).toContainText("Analytics is currently off.");
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0].page_path).toBe("/privacy");
+  });
+
+  test("works by keyboard: Tab to Accept, Escape closes preferences and restores focus", async ({ page }) => {
+    await open(page);
+    // Order: the policy link in the text, then Accept, then Reject.
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(accept(page)).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(reject(page)).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate(() => window.__gtmStubLoaded)).toBe(1);
+
+    const control = page.locator(".oa-footer [data-oa-privacy-choices]");
+    await control.focus();
+    await page.keyboard.press("Enter");
+    await expect(banner(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(banner(page)).toHaveCount(0);
+    await expect(control).toBeFocused();
+  });
+
+  test("choices expire after 12 months and on a version change", async ({ page }) => {
+    await instrument(page);
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("seeded")) {
+        sessionStorage.setItem("seeded", "1");
+        const old = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000).toISOString();
+        localStorage.setItem("oa-consent", JSON.stringify({ v: 1, analytics: "granted", ts: old }));
+      }
+    });
+    await page.goto("/");
+    await expect(banner(page)).toBeVisible();
+    expect(await page.evaluate(() => window.__gtmStubLoaded)).toBeUndefined();
+
+    await page.evaluate(() => {
+      localStorage.setItem("oa-consent", JSON.stringify({ v: 99, analytics: "granted", ts: new Date().toISOString() }));
+    });
+    await page.reload();
+    await expect(banner(page)).toBeVisible();
+  });
+
+  test("withdrawing in one tab switches tracking off in another", async ({ page, context }) => {
+    await openAccepted(page);
+    const other = await context.newPage();
+    await instrument(other);
+    await other.goto("/privacy");
+    await expect.poll(() => other.evaluate((id) => window[`ga-disable-${id}`], GA_ID)).toBe(false);
+
+    await page.locator(".oa-footer [data-oa-privacy-choices]").click();
+    await reject(page).click();
+    await expect.poll(() => other.evaluate((id) => window[`ga-disable-${id}`], GA_ID)).toBe(true);
+  });
+});
+
+// ------------------------------------------------------------------ campaigns
+
+test.describe("campaign attribution", () => {
+  test("the printed 2027 calendar QR URL is attributed in full after Accept", async ({ page, baseURL }) => {
+    const net = await open(page, QR_PATH);
+    expect(googleRequests(net)).toEqual([]);
+    expect(await pageViews(page)).toEqual([]);
+
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0]).toMatchObject({
+      page_location: `${baseURL}/?${QR_QUERY}`,
+      page_path: "/",
+      referrer_type: "direct",
+      page_referrer: "",
+    });
+  });
+
+  test("campaign tags survive in-site navigation made before the visitor decides", async ({ page, baseURL }) => {
+    await open(page, QR_PATH);
+    await page.locator(".oa-nav a[href='/services']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/services");
+    expect(await page.evaluate(() => location.search)).toBe("");
+
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0]).toMatchObject({
+      page_location: `${baseURL}/services?${QR_QUERY}`,
+      page_path: "/services",
+    });
+
+    await page.locator(".oa-nav a[href='/faq']").click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(2);
+    expect((await pageViews(page))[1]).toMatchObject({
+      page_location: `${baseURL}/faq`,
+      page_referrer: `${baseURL}/services`,
+    });
+  });
+
+  test("rejecting discards campaign tags", async ({ page, baseURL }) => {
+    await open(page, QR_PATH);
+    await reject(page).click();
+    await page.locator(".oa-nav a[href='/faq']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/faq");
+    await page.locator(".oa-footer [data-oa-privacy-choices]").click();
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/faq`);
+  });
+
+  test("only recognized campaign labels are forwarded; personal data and click IDs are dropped", async ({ page, baseURL }) => {
+    await open(
+      page,
+      "/?utm_source=Facebook&utm_medium=paid_social&utm_campaign=jane@example.com&utm_content=7755550142" +
+        "&utm_term=temple%20ad&fbclid=abc123&gclid=zzz&email=jane@example.com&name=Jane",
+    );
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/?utm_source=facebook&utm_medium=paid_social`);
+    expect(JSON.stringify(await readDataLayer(page))).not.toMatch(/jane|7755550142|fbclid|gclid|abc123|temple/i);
+  });
+
+  test("the card page keeps its campaign tags for QR codes on printed cards", async ({ page, baseURL }) => {
+    await open(page, "/card/?utm_source=business_card&utm_medium=qr&utm_campaign=pilot");
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0]).toMatchObject({
+      page_location: `${baseURL}/card/?utm_source=business_card&utm_medium=qr&utm_campaign=pilot`,
+      page_path: "/card/",
+    });
+  });
+
+  for (const [referer, type, sent] of [
+    ["https://www.facebook.com/groups/abc?token=secret", "social", "https://www.facebook.com/"],
+    ["https://l.instagram.com/?u=https%3A%2F%2Fprivate", "social", "https://l.instagram.com/"],
+    ["https://www.google.com/search?q=owneraway+nevada", "search", "https://www.google.com/"],
+    ["https://news.example.org/articles/1?session=9", "referral", "https://news.example.org/"],
+  ]) {
+    test(`referrer ${new URL(referer).hostname} is reduced to its origin as "${type}"`, async ({ page }) => {
+      await open(page, "/", { referer });
+      await accept(page).click();
+      await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+      const view = (await pageViews(page))[0];
+      expect(view).toMatchObject({ page_referrer: sent, referrer_type: type });
+      expect(JSON.stringify(view)).not.toMatch(/secret|private|session|owneraway\+nevada/);
+    });
+  }
+});
+
+// ------------------------------------------------------------------ page views
+
+test.describe("page views", () => {
+  test("repeat visits to the same address do not double count", async ({ page }) => {
+    await openAccepted(page);
+    await page.locator(".oa-header a.oa-logo").click();
+    await page.locator(".oa-header a.oa-logo").click();
+    await page.evaluate(() => {
+      history.replaceState(null, "", "/?x=1");
+      history.replaceState(null, "", "/#section");
+      location.hash = "#top";
+    });
+    await page.waitForTimeout(300);
+    expect(await pageViews(page)).toHaveLength(1);
+
+    await page.locator(".oa-nav a[href='/faq']").click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(2);
+    await page.locator(".oa-nav a[href='/faq']").click();
+    await page.waitForTimeout(300);
+    expect(await pageViews(page)).toHaveLength(2);
+  });
+
+  test("client-side navigation, back and forward each count once", async ({ page }) => {
+    await openAccepted(page, "/privacy");
+    const paths = async () => (await pageViews(page)).map((v) => v.page_path);
+
+    await page.locator(".oa-header a.oa-logo").click();
+    await expect.poll(paths).toEqual(["/privacy", "/"]);
+    await page.goBack();
+    await expect.poll(paths).toEqual(["/privacy", "/", "/privacy"]);
+    await page.goForward();
+    await expect.poll(paths).toEqual(["/privacy", "/", "/privacy", "/"]);
+  });
+
+  test("reports known labels only, never raw queries or unknown paths", async ({ page, baseURL }) => {
+    await open(page, "/does/not/exist?email=jane@example.com&phone=7755550142");
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0]).toMatchObject({
+      page_location: `${baseURL}/not-found`,
+      page_path: "/not-found",
+      page_title: "Page Not Found",
+    });
+    expect(JSON.stringify(await readDataLayer(page))).not.toMatch(/jane|7755550142|does\/not/);
+  });
+
+  test("the card page never reports the founder's name as its title", async ({ page }) => {
+    await openAccepted(page, "/card/");
+    expect(JSON.stringify(await readDataLayer(page))).not.toMatch(/Shivam|Shah/);
+  });
+});
+
+// ------------------------------------------------------------------ engagement
+
+test.describe("engagement events", () => {
+  test("apply, email, phone and social clicks send only a category and location", async ({ page }) => {
+    const clicks = [];
+    const collect = async () => clicks.push(...(await readDataLayer(page)).filter(isClick));
+
+    await openAccepted(page);
+    await page.locator(".oa-header-cta").click();
+    await page.locator(".oa-footer a[aria-label='OwnerAway on LinkedIn']").click();
+    await page.locator(".oa-footer a[aria-label='OwnerAway on Instagram']").click();
+    await page.locator(".oa-footer a[aria-label='OwnerAway on Facebook']").click();
+    await collect();
+
+    await page.goto("/privacy");
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    await page.locator(".oa-legal a[href^='mailto:']").first().click();
+    await collect();
+
+    await page.goto("/card/");
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    await page.locator("a[href^='tel:']").click();
+    await page.locator("a[href^='mailto:']").click();
+    await collect();
+
+    expect(clicks.map((i) => [i.event, i.link_location, i.social_network].filter(Boolean).join(":"))).toEqual([
+      "apply_click:header",
+      "social_click:footer:linkedin",
+      "social_click:footer:instagram",
+      "social_click:footer:facebook",
+      "email_click:legal_page",
+      "phone_click:card",
+      "email_click:card",
+    ]);
+    expect(JSON.stringify(clicks)).not.toMatch(/inquiry@|7756868696|linkedin\.com|instagram\.com|facebook\.com|mailto:|tel:/);
+    for (const click of clicks) {
+      expect(Object.keys(click).sort()).toEqual(
+        [
+          "event", "link_location", "page_location", "page_path", "page_referrer", "page_title",
+          ...(click.social_network ? ["social_network"] : []),
+        ].sort(),
+      );
+    }
+  });
+
+  test("clicks before consent or after rejection send nothing", async ({ page }) => {
+    await open(page);
+    await page.locator(".oa-header-cta").click();
+    await page.locator(".oa-footer a[aria-label='OwnerAway on LinkedIn']").click();
+    await reject(page).click();
+    await page.locator(".oa-header-cta").click();
+    await page.waitForTimeout(300);
+    expect((await readDataLayer(page)).filter((i) => i.event)).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ leads
+
+test.describe("lead tracking", () => {
+  test("a confirmed submission records one generate_lead with no personal data", async ({ page }) => {
+    const net = await openAccepted(page, "/apply");
+    await fillRequestForm(page);
+    await waitForHumanSpeed(page);
+    await submitRequest(page).click();
+
+    await expect(page.locator(".oa-form-success")).toBeVisible();
+    expect(net.formPosts).toHaveLength(1);
+    expect(net.formPosts[0]).toMatchObject({ fullName: PII.name, email: PII.email, businessName: PII.business });
+
+    const leads = await eventsOf(page, "generate_lead");
+    expect(leads).toHaveLength(1);
+    expect(Object.keys(leads[0]).sort()).toEqual(
+      ["event", "lead_type", "page_location", "page_path", "page_referrer", "page_title"].sort(),
+    );
+    expect(leads[0].lead_type).toBe("pilot_request");
+
+    const everything = JSON.stringify(await readDataLayer(page)) + net.external.join("\n");
+    for (const fragment of PII_FRAGMENTS) expect(everything).not.toContain(fragment);
+  });
+
+  test("the form still works when analytics is rejected, and sends nothing", async ({ page }) => {
+    const net = await open(page, "/apply");
+    await reject(page).click();
+    await fillRequestForm(page);
+    await waitForHumanSpeed(page);
+    await submitRequest(page).click();
+
+    await expect(page.locator(".oa-form-success")).toBeVisible();
+    expect(net.formPosts).toHaveLength(1);
+    expect((await readDataLayer(page)).filter((i) => i.event)).toEqual([]);
+    expect(googleRequests(net)).toEqual([]);
+  });
+
+  test("validation errors are not leads", async ({ page }) => {
+    const net = await openAccepted(page, "/apply");
+    await submitRequest(page).click();
+    await expect(page.locator(".oa-err").first()).toBeVisible();
+    expect(net.formPosts).toHaveLength(0);
+    expect(await eventsOf(page, "generate_lead")).toEqual([]);
+  });
+
+  for (const mode of ["failure", "network"]) {
+    test(`a ${mode === "failure" ? "rejected" : "failed"} submission is not a lead`, async ({ page }) => {
+      const net = await openAccepted(page, "/apply", { web3forms: mode });
+      await fillRequestForm(page);
+      await waitForHumanSpeed(page);
+      await submitRequest(page).click();
+
+      await expect(page.locator(".oa-form-error")).toBeVisible();
+      expect(net.formPosts).toHaveLength(1);
+      expect(await eventsOf(page, "generate_lead")).toEqual([]);
+    });
+  }
+
+  test("honeypot (bot) submissions are not leads and send nothing", async ({ page }) => {
+    const net = await openAccepted(page, "/apply");
+    await fillRequestForm(page);
+    await page.locator("#botcheck").evaluate((el) => el.click());
+    await submitRequest(page).click();
+
+    await expect(page.locator(".oa-form-success")).toBeVisible();
+    expect(net.formPosts).toHaveLength(0);
+    expect(await eventsOf(page, "generate_lead")).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------ refinements
+
+test.describe("legal document versions", () => {
+  test("Terms and Accessibility keep their dates; only the Privacy Policy shows the new one", async ({ page }) => {
+    await open(page, "/terms");
+    await reject(page).click();
+    await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 2, 2026");
+    await page.goto("/accessibility");
+    await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 2, 2026");
+    await page.goto("/privacy");
+    await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 17, 2026");
+  });
+
+  test("form submissions record each document's own version", async ({ page }) => {
+    const net = await open(page, "/apply");
+    await reject(page).click();
+    await fillRequestForm(page);
+    await waitForHumanSpeed(page);
+    await submitRequest(page).click();
+    await expect(page.locator(".oa-form-success")).toBeVisible();
+    expect(net.formPosts[0]).toMatchObject({ termsVersion: "2026-12-02", privacyVersion: "2026-12-17" });
+  });
+});
+
+test.describe("campaign validation", () => {
+  const hostile = [
+    ["a person's name", "jane_smith", "jane"],
+    ["a name with a space", "Jane Smith", "Jane"],
+    ["an email address", "jane@example.com", "jane@"],
+    ["a phone number", "7755550142", "7755550142"],
+    ["a near-miss of a real value", "calendar_20277", "20277"],
+    ["a real value with a suffix", "calendar_2027_jane", "jane"],
+    ["markup", "<script>alert(1)</script>", "alert"],
+    ["an encoded newline", "calendar_2027%0Ajane", "jane"],
+    ["a URL", "https://evil.example/x", "evil"],
+    ["a very long value", "a".repeat(500), "aaaaaaaaaa"],
+    ["an empty value", "", ""],
+  ];
+  for (const [label, value, needle] of hostile) {
+    test(`${label} is dropped from every campaign field`, async ({ page, baseURL }) => {
+      const query = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id"]
+        .map((k) => `${k}=${value}`)
+        .join("&");
+      await open(page, `/?${query}`);
+      await accept(page).click();
+      await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+      expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/`);
+      expect(await page.evaluate(() => location.search)).toBe("");
+      if (needle) expect(JSON.stringify(await readDataLayer(page))).not.toContain(needle);
+    });
+  }
+
+  test("matching ignores case and emits only the registered spelling", async ({ page, baseURL }) => {
+    await open(page, "/?utm_source=GNHT&utm_medium=Print&utm_campaign=CALENDAR_2027&utm_content=Qr_Code");
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/?${QR_QUERY}`);
+  });
+
+  test("with repeated parameters only the first value counts", async ({ page, baseURL }) => {
+    await open(page, "/?utm_source=jane&utm_source=gnht&utm_medium=print&utm_medium=cpc");
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/?utm_medium=print`);
+  });
+
+  for (const [source, medium] of [
+    ["facebook", "organic_social"], ["facebook", "paid_social"], ["instagram", "organic_social"],
+    ["linkedin", "paid_social"], ["google", "cpc"], ["business_card", "qr"], ["flyer", "print"],
+    ["merchandise", "qr"], ["gnht", "print"],
+  ]) {
+    test(`documented convention ${source} / ${medium} is accepted`, async ({ page, baseURL }) => {
+      await open(page, `/?utm_source=${source}&utm_medium=${medium}`);
+      await accept(page).click();
+      await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+      expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/?utm_source=${source}&utm_medium=${medium}`);
+    });
+  }
+});
+
+test.describe("campaign carry-over before a decision", () => {
+  const storageSnapshot = (page) =>
+    page.evaluate(() => ({
+      local: localStorage.length,
+      // The site's own logo-intro flag (src/components/Logo.jsx) is the only
+      // sessionStorage entry; no campaign data may be stored.
+      session: Object.keys(sessionStorage).filter((k) => k !== "oa-logo-intro"),
+      sessionValues: Object.values(sessionStorage).filter((v) => v !== "1"),
+      cookie: document.cookie,
+      name: window.name,
+    }));
+
+  test("the QR campaign survives a full page load with no storage and no requests", async ({ page, baseURL }) => {
+    const net = await open(page, QR_PATH);
+    await page.locator(".oa-legal-links a[href='/privacy']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/privacy");
+    await expect(banner(page)).toBeVisible();
+    expect(await page.evaluate(() => location.search)).toBe(`?${QR_QUERY}`);
+
+    expect(await storageSnapshot(page)).toEqual({ local: 0, session: [], sessionValues: [], cookie: "", name: "" });
+    expect(googleRequests(net)).toEqual([]);
+    expect(await pageViews(page)).toEqual([]);
+
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/privacy?${QR_QUERY}`);
+  });
+
+  test("it also survives the banner's own policy link", async ({ page }) => {
+    await open(page, QR_PATH);
+    await banner(page).getByRole("link", { name: "Privacy Policy" }).click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/privacy");
+    expect(await page.evaluate(() => location.search)).toBe(`?${QR_QUERY}`);
+  });
+
+  test("it survives from the card page to the website", async ({ page }) => {
+    await open(page, `/card/?${QR_QUERY}`);
+    await page.locator("a[href='/privacy']").last().click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/privacy");
+    expect(await page.evaluate(() => location.search)).toBe(`?${QR_QUERY}`);
+  });
+
+  test("section links that fall back to a full page load carry it too", async ({ page, baseURL }) => {
+    await open(page, `/privacy?${QR_QUERY}`);
+    await page.locator(".oa-footer a[href='/faq']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/faq");
+    expect(await page.evaluate(() => location.search)).toBe(`?${QR_QUERY}`);
+
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/faq?${QR_QUERY}`);
+  });
+
+  test("in-page links are left exactly as they were", async ({ page }) => {
+    await open(page, QR_PATH);
+    const link = page.locator(".oa-nav a[href='/faq']");
+    await link.click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/faq");
+    expect(await page.evaluate(() => location.search)).toBe("");
+    await expect(link).toHaveAttribute("href", "/faq");
+  });
+
+  test("only recognized tags are carried, never other parameters", async ({ page }) => {
+    await open(page, `/?email=jane@example.com&fbclid=zzz&${QR_QUERY}&utm_term=jane`);
+    await page.locator(".oa-legal-links a[href='/privacy']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/privacy");
+    expect(await page.evaluate(() => location.search)).toBe(`?${QR_QUERY}`);
+  });
+
+  test("nothing is carried once the visitor has chosen", async ({ page }) => {
+    await open(page, QR_PATH);
+    await reject(page).click();
+    await page.locator(".oa-legal-links a[href='/privacy']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/privacy");
+    expect(await page.evaluate(() => location.search)).toBe("");
+
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(QR_PATH);
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    await page.locator(".oa-legal-links a[href='/privacy']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/privacy");
+    expect(await page.evaluate(() => location.search)).toBe("");
+  });
+});
+
+test.describe("addresses are cleaned before Google can see them", () => {
+  test("unrecognized parameters are removed; recognized tags and the hash stay", async ({ page, baseURL }) => {
+    await open(page, "/privacy?email=jane@example.com&fbclid=zzz&utm_source=gnht#texts");
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect(await page.evaluate(() => location.search + location.hash)).toBe("?utm_source=gnht#texts");
+    expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/privacy?utm_source=gnht`);
+
+    await page.evaluate(() => history.pushState(null, "", "/terms?email=jane@example.com"));
+    await expect.poll(async () => (await pageViews(page)).length).toBe(2);
+    expect(await page.evaluate(() => location.search)).toBe("");
+    expect(JSON.stringify(await readDataLayer(page))).not.toMatch(/jane|email=|fbclid/);
+  });
+
+  test("the address is left alone while analytics is off", async ({ page }) => {
+    await open(page, "/privacy?foo=bar");
+    await reject(page).click();
+    await page.reload();
+    expect(await page.evaluate(() => location.search)).toBe("?foo=bar");
+    await expect(page.locator(".oa-legal h1")).toHaveText("Privacy Policy");
+  });
+});
+
+test.describe("automatic GA4 events use sanitized context", () => {
+  test("a global set precedes every page view and carries only sanitized values", async ({ page, baseURL }) => {
+    await open(page, "/privacy?email=jane@example.com&utm_source=gnht", {
+      referer: "https://www.facebook.com/groups/abc?token=secret",
+    });
+    expect((await readDataLayer(page)).filter((i) => i.gtag && i.gtag[0] === "set")).toEqual([]);
+
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    await page.locator(".oa-header a.oa-logo").click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(2);
+
+    const layer = await readDataLayer(page);
+    layer.forEach((item, i) => {
+      if (item.event !== "oa_page_view") return;
+      expect(layer[i - 1]).toEqual({
+        gtag: ["set", { page_location: item.page_location, page_title: item.page_title, page_referrer: item.page_referrer }],
+      });
+    });
+    const sets = layer.filter((i) => i.gtag && i.gtag[0] === "set").map((i) => i.gtag[1]);
+    expect(sets.at(-1)).toEqual({ page_location: `${baseURL}/`, page_title: "Home", page_referrer: `${baseURL}/privacy` });
+    expect(JSON.stringify(sets)).not.toMatch(/jane|token|secret|email|groups/);
+    expect(sets[0].page_referrer).toBe("https://www.facebook.com/");
+  });
+});
+
+test.describe("withdrawal", () => {
+  const fireGoogleTransports = (page) =>
+    page.evaluate(async () => {
+      const race = (promise) => Promise.race([promise, new Promise((resolve) => setTimeout(resolve, 400))]);
+      navigator.sendBeacon("https://www.google-analytics.com/g/collect?v=2&n=beacon");
+      await race(fetch("https://analytics.google.com/g/collect?v=2&n=fetch", { method: "POST", mode: "no-cors" }).catch(() => {}));
+      await race(
+        new Promise((resolve) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", "https://www.google-analytics.com/g/collect?v=2&n=xhr");
+          xhr.onloadend = resolve;
+          xhr.send("x");
+        }),
+      );
+      new Image().src = "https://www.google-analytics.com/g/collect?v=2&n=img";
+      // Control: an allowed, non-Google request must still go through.
+      await race(fetch("https://api.web3forms.com/ping", { mode: "no-cors" }).catch(() => {}));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+
+  test("every Google collection transport is dropped after withdrawal, other requests are not", async ({ page }) => {
+    const net = await openAccepted(page);
+    await fireGoogleTransports(page);
+    expect(net.external.filter((u) => /collect/.test(u))).toHaveLength(4);
+    expect(net.formPosts).toHaveLength(1);
+
+    await page.locator(".oa-footer [data-oa-privacy-choices]").click();
+    await reject(page).click();
+    net.external.length = 0;
+    await fireGoogleTransports(page);
+    expect(net.external).toEqual([]);
+    expect(net.formPosts).toHaveLength(2);
+  });
+
+  test("they are dropped before any choice too", async ({ page }) => {
+    const net = await open(page);
+    await fireGoogleTransports(page);
+    expect(net.external).toEqual([]);
+    expect(net.formPosts).toHaveLength(1);
+  });
+});
+
+
+// ------------------------------------------------------------------ appearance
+
+for (const theme of ["light", "dark"]) {
+  test(`banner text and buttons meet WCAG AA contrast (${theme} theme)`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("oa-theme", t), theme);
+    await open(page);
+    for (const selector of [".oa-ac__title", ".oa-ac__text", ".oa-ac__btn", ".oa-ac__link"]) {
+      expect(await contrast(page, selector)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+}
+
+test("banner is readable on the dark card page and its Privacy Choices control works", async ({ page }) => {
+  await open(page, "/card/");
+  for (const selector of [".oa-ac__title", ".oa-ac__text", ".oa-ac__btn"]) {
+    expect(await contrast(page, selector)).toBeGreaterThanOrEqual(4.5);
+  }
+  await reject(page).click();
+  await page.locator("button[data-oa-privacy-choices]").click();
+  await expect(banner(page)).toContainText("Analytics is currently off.");
+  await expect(page.locator("#share-card")).toBeVisible();
+  await expect(page.locator("a[href='./shivam-shah.vcf']")).toBeVisible();
+});
+
+test("banner does not block navigation or the request form", async ({ page }) => {
+  await open(page);
+  await page.locator(".oa-nav a[href='/faq']").click();
+  await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/faq");
+  await page.locator("#apply").scrollIntoViewIfNeeded();
+  await submitRequest(page).click();
+  await expect(page.locator(".oa-err").first()).toBeVisible();
+  await expect(banner(page)).toBeVisible();
+});
+
+for (const size of [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 393, height: 851 },
+]) {
+  test.describe(`mobile ${size.width}x${size.height}`, () => {
+    test.use({ viewport: size, isMobile: true, hasTouch: true });
+
+    for (const url of ["/", "/card/"]) {
+      test(`banner fits, has 44px targets and does not hide the page end (${url})`, async ({ page }) => {
+        await open(page, url);
+        const box = await banner(page).boundingBox();
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+        expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+        // Compact: at most 30% of the screen (it was ~45% before the refinement).
+        expect(box.height).toBeLessThanOrEqual(size.height * 0.3);
+        await expect(page.locator(".oa-ac__title")).toBeHidden();
+
+        for (const button of [accept(page), reject(page)]) {
+          const b = await button.boundingBox();
+          expect(b.height).toBeGreaterThanOrEqual(44);
+          expect(b.width).toBeGreaterThanOrEqual(44);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const lastBottom = await page.evaluate(
+          (sel) => document.querySelector(sel).getBoundingClientRect().bottom,
+          url === "/" ? ".oa-footer-bottom" : ".oa-ac-card-links",
+        );
+        expect(lastBottom).toBeLessThanOrEqual(box.y + 1);
+      });
+    }
+
+    test("preferences panel stays compact and its three controls fit and stay equal", async ({ page }) => {
+      await open(page);
+      await reject(page).click();
+      await page.locator("button[data-oa-privacy-choices]").last().tap();
+      await expect(banner(page)).toContainText("Analytics is currently off.");
+      const box = await banner(page).boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+      expect(box.height).toBeLessThanOrEqual(size.height * 0.4);
+      const a = await accept(page).boundingBox();
+      const r = await reject(page).boundingBox();
+      expect(a.width).toBeCloseTo(r.width, 0);
+      expect(a.height).toBeCloseTo(r.height, 0);
+      expect(a.height).toBeGreaterThanOrEqual(44);
+      const close = await banner(page).getByRole("button", { name: "Close" }).boundingBox();
+      expect(close.height).toBeGreaterThanOrEqual(36);
+    });
+
+    test("tapping Accept works and removes the banner and its page padding", async ({ page }) => {
+      await open(page);
+      await accept(page).tap();
+      await expect(banner(page)).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.classList.contains("oa-ac-open"))).toBe(false);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    });
+
+    test("the mobile menu still opens with the banner showing", async ({ page }) => {
+      await open(page);
+      await page.getByRole("button", { name: "Open menu" }).tap();
+      await expect(page.locator("#mobile-nav")).toBeVisible();
+    });
+  });
+}

@@ -1875,15 +1875,34 @@ section[id] {
   color: #9fb1c7;
 }
 
-.oa-legal-links a {
+.oa-legal-links a,
+.oa-privacy-choices {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
   color: #b9c8dd;
 }
 
-.oa-legal-links a:hover {
+.oa-privacy-choices {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.oa-legal-links a:hover,
+.oa-privacy-choices:hover {
   color: var(--gold);
+}
+
+/* Inline "Privacy Choices" link inside legal text. */
+.oa-legal .oa-privacy-choices {
+  display: inline;
+  min-height: 0;
+  color: var(--gold-text);
+  font-weight: 700;
+  text-decoration: underline;
 }
 
 /* 404 page */

@@ -8,8 +8,10 @@ import {
   CTA_LABEL,
   APPLY,
   LEGAL_VERSION,
+  PRIVACY_VERSION,
   SMS_CONSENT_TEXT,
 } from "../data";
+import { trackLead } from "../lib/analytics";
 
 // [code, name] sorted by name. Visitors see the full name; the two-letter
 // code is what's submitted. D.C. sits in alphabetical order after Delaware.
@@ -290,12 +292,13 @@ export default function ApplyForm() {
             smsConsentText: values.smsOptIn ? SMS_CONSENT_TEXT : "",
             smsConsentPhone: values.smsOptIn ? phone : "",
             termsVersion: LEGAL_VERSION.iso,
-            privacyVersion: LEGAL_VERSION.iso,
+            privacyVersion: PRIVACY_VERSION.iso,
             acceptedAt: new Date().toISOString(),
           }),
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.message || "Submission failed");
+        trackLead();
       } else {
         mailtoFallback(phone, clean);
       }

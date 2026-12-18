@@ -1,4 +1,4 @@
-import { INQUIRY_EMAIL, LEGAL_VERSION } from "../data";
+import { INQUIRY_EMAIL, PRIVACY_VERSION } from "../data";
 import useDocumentHead from "../lib/useDocumentHead";
 
 export default function Privacy() {
@@ -19,7 +19,7 @@ ogDescription:
     <div className="oa-legal">
       <div className="oa-container">
         <h1>Privacy Policy</h1>
-        <p className="oa-legal-date">Last updated: {LEGAL_VERSION.label}</p>
+        <p className="oa-legal-date">Last updated: {PRIVACY_VERSION.label}</p>
 
         <h2>1. Who We Are</h2>
         <p>OwnerAway ("OwnerAway," "we," "us," or "our") provides temporary operational coverage
@@ -43,13 +43,39 @@ ogDescription:
         <p><strong>Information collected automatically.</strong> Our website hosting and technical
           service providers may process information such as IP address, browser type, device type,
           operating system, referring page, pages viewed, timestamps, and technical logs. We do not
-          currently use advertising cookies, analytics, or cross-site tracking technologies. The
-          website stores one preference in your browser&rsquo;s local storage
-          (<code>oa-theme</code>), which remembers whether you chose light or dark mode; it is not
-          sent to us and you can clear it at any time through your browser settings. The website&rsquo;s
-          fonts are hosted on our own site, so loading a page does not send your information to a
-          font provider. If we add analytics, advertising, or cross-site tracking technologies, we
-          will update this Policy and provide any notices or choices required by applicable law.</p>
+          use advertising cookies or cross-site tracking technologies, and we have not turned on
+          Google advertising features, remarketing, or Google Signals. We measure website use only
+          if you choose to allow it, as described under &ldquo;Analytics and cookies&rdquo; below.
+          The website also stores two preferences in your browser&rsquo;s local storage:
+          <code>oa-theme</code>, which remembers whether you chose light or dark mode, and
+          <code>oa-consent</code>, which remembers your analytics choice and the date you made it.
+          Neither is sent to us, and you can clear them at any time through your browser settings
+          (clearing <code>oa-consent</code> means we will ask for your choice again). The
+          website&rsquo;s fonts are hosted on our own site, so loading a page does not send your
+          information to a font provider.</p>
+        <p id="analytics"><strong>Analytics and cookies.</strong> When you first visit, we ask
+          whether you accept analytics. Until you select &ldquo;Accept analytics,&rdquo; no
+          analytics service is loaded and no information about your visit is sent to Google. If you
+          accept, we use Google Tag Manager and Google Analytics 4, services provided by Google LLC,
+          to understand how the website is used and which campaigns (for example, a QR code, flyer,
+          or social media post) bring visitors. Google Analytics sets first-party cookies
+          (<code>_ga</code> and <code>_ga_KKH9J3T42S</code>) on your browser and receives the
+          pages you view, approximate location, device and browser details, the website or
+          campaign that referred you, and counts of when you select our Request Coverage, email,
+          telephone, or social media links or successfully submit a request. Referring websites
+          are reduced to their domain name, and only campaign labels we assign and recognize (such
+          as the <code>utm_source</code> on a QR code or flyer) are kept from a web address;
+          anything else in a web address is discarded. <strong>We do not send your name,
+          email address, telephone number, the contents of any form, or the destination of the
+          links you select to Google Analytics.</strong> Analytics data is not used to advertise to
+          you, and we keep it in Google Analytics for no longer than 14 months.</p>
+        <p><strong>Your analytics choice.</strong> You may decline analytics, and the website works
+          the same either way. You can change your choice at any time using the{" "}
+          <button type="button" className="oa-privacy-choices" data-oa-privacy-choices>Privacy Choices</button>{" "}
+          control here or in the footer of every page. If you turn analytics off, we stop
+          measuring your visits and delete the Google Analytics cookies that this website set on
+          your browser. Information Google already received is handled under Google&rsquo;s own
+          policies; see <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">how Google uses information from sites that use its services</a>.</p>
         <p><strong>Payment information.</strong> We do not currently collect payment card
           information directly through ownerawayusa.com. If payments are added later, payment
           information may be processed by a third-party payment processor under its own terms and
@@ -107,7 +133,8 @@ ogDescription:
         <h2>5. How We Share Information</h2>
         <p>We do not sell personal information for monetary consideration. We may disclose
           information to service providers that support our operations, such as website hosting,
-          email, communications, customer relationship management, analytics (if enabled),
+          email, communications, customer relationship management, analytics (Google, only if you
+          accept analytics),
           background screening (if applicable), insurance, accounting, and legal providers.</p>
         <p><strong>Form processing.</strong> Requests submitted through the website&rsquo;s form
           are transmitted to and delivered by Web3Forms, a third-party form-processing service,
@@ -138,7 +165,8 @@ ogDescription:
           legal and business retention requirements, or information about our privacy practices.
           We may need to verify your identity before completing certain requests.</p>
         <p>Privacy requests may be submitted to{" "}
-          <a href={`mailto:${INQUIRY_EMAIL}`}>{INQUIRY_EMAIL}</a>.</p>
+          <a href={`mailto:${INQUIRY_EMAIL}`}>{INQUIRY_EMAIL}</a>. You can also change your
+          analytics choice at any time; see <a href="#analytics">Analytics and cookies</a> above.</p>
 
         <h2>9. Nevada Privacy Rights</h2>
         <p>Nevada residents may have rights under applicable Nevada privacy law. Where applicable,
@@ -157,11 +185,12 @@ ogDescription:
         <h2>11. Do Not Track and Global Privacy Control</h2>
         <p>Some browsers send a &ldquo;Do Not Track&rdquo; (DNT) signal. Because there is no
           common industry standard for how websites should respond to DNT, our website does not
-          change its behavior in response to it. However, we do not currently track visitors across
-          other websites or over time, and we do not allow third parties to do so through our
-          website. If your browser sends a Global Privacy Control (GPC) signal, we will treat it as
-          a request to opt out of any sale or sharing of your personal information where applicable
-          law requires us to do so.</p>
+          change its behavior in response to it. Instead, analytics stays off until you choose to
+          accept it. We do not track visitors across other websites, we do not allow advertising
+          or other third-party trackers on our website, and if you accept analytics, Google
+          Analytics recognizes your browser only on our website. If your browser sends a Global
+          Privacy Control (GPC) signal, we will treat it as a request to opt out of any sale or
+          sharing of your personal information where applicable law requires us to do so.</p>
 
         <h2>12. Sensitive and Health Information</h2>
         <p>OwnerAway does not request medical diagnoses, medical records, or detailed health
