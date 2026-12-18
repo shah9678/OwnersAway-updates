@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 // (minus upgrade-insecure-requests, which does not apply to http://localhost).
 
 const GA_ID = "G-KKH9J3T42S";
-const GTM_URL = "https://www.googletagmanager.com/gtm.js?id=GTM-NLGDMCHC";
+const GTM_URL = "https://www.googletagmanager.com/gtm.js?id=GTM-NCBCLJBB";
 const QR_QUERY = "utm_source=gnht&utm_medium=print&utm_campaign=calendar_2027&utm_content=qr_code";
 const QR_PATH = `/?${QR_QUERY}`;
 
@@ -139,6 +139,25 @@ async function openAccepted(page, url = "/", options = {}) {
   return net;
 }
 
+// The card page never shows a banner, so a choice there comes from an earlier
+// visit to the website (stored under the same key) or from Privacy Choices.
+async function openWithStoredChoice(page, url, choice, { ageDays = 0, version = 1 } = {}) {
+  const net = await instrument(page);
+  await page.addInitScript(
+    (seed) => {
+      if (sessionStorage.getItem("__seeded")) return;
+      sessionStorage.setItem("__seeded", "1");
+      const ts = new Date(Date.now() - seed.ageDays * 24 * 60 * 60 * 1000).toISOString();
+      localStorage.setItem("oa-consent", JSON.stringify({ v: seed.version, analytics: seed.choice, ts }));
+    },
+    { choice, ageDays, version },
+  );
+  await page.goto(url);
+  return net;
+}
+
+const privacyChoices = (page) => page.locator("button[data-oa-privacy-choices]");
+
 async function fillRequestForm(page) {
   await page.locator("#fullName").fill(PII.name);
   await page.locator("#businessName").fill(PII.business);
@@ -188,9 +207,10 @@ test.describe("configuration", () => {
       const html = readFileSync(file, "utf8");
       const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/g)];
       expect(inline).toHaveLength(0);
-      expect(html).not.toMatch(/googletagmanager|G-KKH9J3T42S|GTM-NLGDMCHC/);
+      expect(html).not.toMatch(/googletagmanager|G-KKH9J3T42S|GTM-NCBCLJBB|GTM-NLGDMCHC/);
     }
-    expect(sources[2]).toContain('"GTM-NLGDMCHC"');
+    expect(sources[2]).toContain('"GTM-NCBCLJBB"');
+    expect(sources[2]).not.toContain("GTM-NLGDMCHC");
     expect(sources[2]).toContain('"G-KKH9J3T42S"');
   });
 
@@ -473,6 +493,8 @@ test.describe("campaign attribution", () => {
 
   test("the card page keeps its campaign tags for QR codes on printed cards", async ({ page, baseURL }) => {
     await open(page, "/card/?utm_source=business_card&utm_medium=qr&utm_campaign=pilot");
+    await expect(banner(page)).toHaveCount(0);
+    await privacyChoices(page).click();
     await accept(page).click();
     await expect.poll(async () => (await pageViews(page)).length).toBe(1);
     expect((await pageViews(page))[0]).toMatchObject({
@@ -545,7 +567,8 @@ test.describe("page views", () => {
   });
 
   test("the card page never reports the founder's name as its title", async ({ page }) => {
-    await openAccepted(page, "/card/");
+    await openWithStoredChoice(page, "/card/", "granted");
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
     expect(JSON.stringify(await readDataLayer(page))).not.toMatch(/Shivam|Shah/);
   });
 });
@@ -686,7 +709,7 @@ test.describe("legal document versions", () => {
     await page.goto("/accessibility");
     await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 2, 2026");
     await page.goto("/privacy");
-    await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 17, 2026");
+    await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 18, 2026");
   });
 
   test("form submissions record each document's own version", async ({ page }) => {
@@ -696,7 +719,7 @@ test.describe("legal document versions", () => {
     await waitForHumanSpeed(page);
     await submitRequest(page).click();
     await expect(page.locator(".oa-form-success")).toBeVisible();
-    expect(net.formPosts[0]).toMatchObject({ termsVersion: "2026-12-02", privacyVersion: "2026-12-17" });
+    expect(net.formPosts[0]).toMatchObject({ termsVersion: "2026-12-02", privacyVersion: "2026-12-18" });
   });
 });
 
@@ -946,16 +969,127 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
-test("banner is readable on the dark card page and its Privacy Choices control works", async ({ page }) => {
-  await open(page, "/card/");
-  for (const selector of [".oa-ac__title", ".oa-ac__text", ".oa-ac__btn"]) {
-    expect(await contrast(page, selector)).toBeGreaterThanOrEqual(4.5);
+test.describe("business card (/card/) has no banner and never grants consent itself", () => {
+  const cardIsClean = async (page) => {
+    await expect(banner(page)).toHaveCount(0);
+    await expect(page.locator("#oa-ac, .oa-ac")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.classList.contains("oa-ac-open"))).toBe(false);
+    expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom)).toBe("0px");
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--oa-ac-height"))).toBe("");
+  };
+
+  test("first visit: no banner, pop-up, overlay or reserved spacing, and nothing is sent", async ({ page }) => {
+    const net = await open(page, "/card/");
+    await cardIsClean(page);
+    await page.waitForTimeout(500);
+    await cardIsClean(page);
+
+    expect(googleRequests(net)).toEqual([]);
+    expect(await page.evaluate(() => window.__gtmStubLoaded)).toBeUndefined();
+    expect((await readDataLayer(page)).filter((i) => i.event)).toEqual([]);
+    expect(await page.context().cookies()).toEqual([]);
+    // Visiting the card must never record a choice on the visitor's behalf.
+    expect(await page.evaluate(() => localStorage.getItem("oa-consent"))).toBeNull();
+    expect(await page.evaluate(() => window.OwnerAwayAnalytics.getConsent())).toBeNull();
+  });
+
+  test("it respects an earlier acceptance on the website", async ({ page }) => {
+    const net = await openWithStoredChoice(page, "/card/", "granted");
+    await expect.poll(() => page.evaluate(() => window.__gtmStubLoaded)).toBe(1);
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect((await pageViews(page))[0]).toMatchObject({ page_path: "/card/", page_title: "Business Card" });
+    expect(googleRequests(net)).toEqual([GTM_URL]);
+    await cardIsClean(page);
+  });
+
+  test("the choice is shared with the website both ways (accept on the site, then the card)", async ({ page }) => {
+    await openAccepted(page, "/");
+    await page.goto("/card/");
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    await cardIsClean(page);
+  });
+
+  for (const [label, choice, options] of [
+    ["rejected", "denied", {}],
+    ["expired (over 12 months old)", "granted", { ageDays: 400 }],
+    ["recorded under an outdated version", "granted", { version: 99 }],
+  ]) {
+    test(`a ${label} choice keeps GTM unloaded and silent, still without a banner`, async ({ page }) => {
+      const net = await openWithStoredChoice(page, "/card/", choice, options);
+      await page.waitForTimeout(600);
+      await cardIsClean(page);
+      expect(googleRequests(net)).toEqual([]);
+      expect(await page.evaluate(() => window.__gtmStubLoaded)).toBeUndefined();
+      expect((await readDataLayer(page)).filter((i) => i.event)).toEqual([]);
+    });
   }
-  await reject(page).click();
-  await page.locator("button[data-oa-privacy-choices]").click();
-  await expect(banner(page)).toContainText("Analytics is currently off.");
-  await expect(page.locator("#share-card")).toBeVisible();
-  await expect(page.locator("a[href='./shivam-shah.vcf']")).toBeVisible();
+
+  test("a choice withdrawn on the website switches the card off", async ({ page }) => {
+    const net = await openAccepted(page, "/");
+    await page.locator(".oa-footer [data-oa-privacy-choices]").click();
+    await reject(page).click();
+    await page.goto("/card/");
+    await page.waitForTimeout(600);
+    await cardIsClean(page);
+    expect(googleRequests(net)).toEqual([GTM_URL]); // only the earlier accepted visit
+    expect(await page.evaluate(() => window.__gtmStubLoaded)).toBeUndefined();
+  });
+
+  test("Privacy Choices opens settings only when selected, and accepting there starts tracking", async ({ page }) => {
+    const net = await open(page, "/card/");
+    await expect(privacyChoices(page)).toBeVisible();
+    await expect(banner(page)).toHaveCount(0);
+
+    await privacyChoices(page).click();
+    await expect(banner(page)).toBeFocused();
+    await expect(banner(page)).toContainText("Analytics is currently off.");
+    expect(googleRequests(net)).toEqual([]);
+
+    await accept(page).click();
+    await expect(banner(page)).toHaveCount(0);
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect(googleRequests(net)).toEqual([GTM_URL]);
+    await expect(privacyChoices(page)).toBeFocused();
+    await cardIsClean(page);
+  });
+
+  test("Privacy Choices can reject or close without any tracking", async ({ page }) => {
+    const net = await open(page, "/card/");
+    await privacyChoices(page).click();
+    await page.keyboard.press("Escape");
+    await cardIsClean(page);
+    await privacyChoices(page).click();
+    await reject(page).click();
+    await cardIsClean(page);
+    expect(await page.evaluate(() => window.OwnerAwayAnalytics.getConsent())).toBe("denied");
+    expect(googleRequests(net)).toEqual([]);
+  });
+
+  test("the settings panel is readable on the dark card", async ({ page }) => {
+    await open(page, "/card/");
+    await privacyChoices(page).click();
+    for (const selector of [".oa-ac__title", ".oa-ac__text", ".oa-ac__btn"]) {
+      expect(await contrast(page, selector)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test("the card's own features are intact", async ({ page }) => {
+    // Browsers with the Web Share API open the native sheet; force the card's
+    // own fallback panel (copy link / QR code) so it can be exercised.
+    await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined, configurable: true }));
+    await open(page, "/card/");
+    await expect(page.locator("h1")).toHaveText("Shivam Shah");
+    await expect(page.locator("a[href='./shivam-shah.vcf']")).toBeVisible();
+    await expect(page.locator("#share-card")).toBeVisible();
+    await expect(page.locator(".showcase img")).toBeVisible();
+    await expect(page.locator("a[href='tel:+17756868696']")).toBeVisible();
+    await expect(page.locator("a[href='mailto:inquiry@ownerawayusa.com']")).toBeVisible();
+    await page.locator("#share-card").click();
+    await expect(page.locator("#share-panel")).toBeVisible();
+    await page.locator("#show-qr").click();
+    await expect(page.locator("#share-qr img.qr")).toBeVisible();
+    await cardIsClean(page);
+  });
 });
 
 test("banner does not block navigation or the request form", async ({ page }) => {
@@ -976,33 +1110,41 @@ for (const size of [
   test.describe(`mobile ${size.width}x${size.height}`, () => {
     test.use({ viewport: size, isMobile: true, hasTouch: true });
 
-    for (const url of ["/", "/card/"]) {
-      test(`banner fits, has 44px targets and does not hide the page end (${url})`, async ({ page }) => {
-        await open(page, url);
-        const box = await banner(page).boundingBox();
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.y).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(size.width);
-        expect(box.y + box.height).toBeLessThanOrEqual(size.height);
-        // Compact: at most 30% of the screen (it was ~45% before the refinement).
-        expect(box.height).toBeLessThanOrEqual(size.height * 0.3);
-        await expect(page.locator(".oa-ac__title")).toBeHidden();
+    test("banner fits, has 44px targets and does not hide the page end", async ({ page }) => {
+      await open(page, "/");
+      const box = await banner(page).boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+      // Compact: at most 30% of the screen (it was ~45% before the refinement).
+      expect(box.height).toBeLessThanOrEqual(size.height * 0.3);
+      await expect(page.locator(".oa-ac__title")).toBeHidden();
 
-        for (const button of [accept(page), reject(page)]) {
-          const b = await button.boundingBox();
-          expect(b.height).toBeGreaterThanOrEqual(44);
-          expect(b.width).toBeGreaterThanOrEqual(44);
-        }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      for (const button of [accept(page), reject(page)]) {
+        const b = await button.boundingBox();
+        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.width).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        const lastBottom = await page.evaluate(
-          (sel) => document.querySelector(sel).getBoundingClientRect().bottom,
-          url === "/" ? ".oa-footer-bottom" : ".oa-ac-card-links",
-        );
-        expect(lastBottom).toBeLessThanOrEqual(box.y + 1);
-      });
-    }
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const lastBottom = await page.evaluate(() => document.querySelector(".oa-footer-bottom").getBoundingClientRect().bottom);
+      expect(lastBottom).toBeLessThanOrEqual(box.y + 1);
+    });
+
+    test("the card shows no banner, keeps its full height, and has a tappable Privacy Choices link", async ({ page }) => {
+      await open(page, "/card/");
+      await expect(banner(page)).toHaveCount(0);
+      expect(await page.evaluate(() => getComputedStyle(document.body).paddingBottom)).toBe("0px");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      const link = await privacyChoices(page).boundingBox();
+      expect(link.height).toBeGreaterThanOrEqual(44);
+      await privacyChoices(page).tap();
+      await expect(banner(page)).toBeVisible();
+      const box = await banner(page).boundingBox();
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    });
 
     test("preferences panel stays compact and its three controls fit and stay equal", async ({ page }) => {
       await open(page);

@@ -114,10 +114,11 @@ test("every hit the real Google tag sends, including automatic ones, uses saniti
     referer: "https://www.facebook.com/groups/abc?token=secret",
   });
   await page.getByRole("button", { name: "Accept analytics" }).click();
-  await expect.poll(() => hits.length).toBeGreaterThan(0);
+  // The real library batches and delays its sends, so allow generous time.
+  await expect.poll(() => hits.length, { timeout: 15_000 }).toBeGreaterThan(0);
 
   await page.locator(".oa-header a.oa-logo").click();
-  await expect.poll(() => hits.some((h) => h.dl === `${baseURL}/`)).toBe(true);
+  await expect.poll(() => hits.some((h) => h.dl === `${baseURL}/`), { timeout: 15_000 }).toBe(true);
   await page.waitForTimeout(1500);
   await hide(page);
   await page.waitForTimeout(1500);

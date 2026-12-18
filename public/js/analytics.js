@@ -24,7 +24,7 @@
 (function () {
   "use strict";
 
-  var GTM_ID = "GTM-NLGDMCHC";
+  var GTM_ID = "GTM-NCBCLJBB";
   var GA_ID = "G-KKH9J3T42S";
   var CONSENT_KEY = "oa-consent";
   var CONSENT_VERSION = 1;
@@ -707,6 +707,14 @@
 
   // ------------------------------------------------------------ start
 
+  // The standalone business card (/card/) never shows the consent banner: it
+  // is reached from a tap or scan and should stay clean. It honors a choice
+  // already made on the website, never grants consent by itself, and offers
+  // the "Privacy Choices" link, which opens the settings only when selected.
+  function isCardPage() {
+    return normalizePath(window.location.pathname) === "/card";
+  }
+
   function start() {
     installNetworkGate();
     watchNavigation();
@@ -719,7 +727,7 @@
       applyConsent("granted");
     } else if (saved === "denied") {
       applyConsent("denied");
-    } else {
+    } else if (!isCardPage()) {
       openPanel(false);
     }
   }

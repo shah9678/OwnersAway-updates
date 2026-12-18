@@ -53,8 +53,11 @@ ogDescription:
           (clearing <code>oa-consent</code> means we will ask for your choice again). The
           website&rsquo;s fonts are hosted on our own site, so loading a page does not send your
           information to a font provider.</p>
-        <p id="analytics"><strong>Analytics and cookies.</strong> When you first visit, we ask
-          whether you accept analytics. Until you select &ldquo;Accept analytics,&rdquo; no
+        <p id="analytics"><strong>Analytics and cookies.</strong> When you first visit our website,
+          we ask whether you accept analytics. Our digital business card page (ownerawayusa.com/card/)
+          does not show that request: analytics stays off there unless you have already accepted
+          it on our website or you choose &ldquo;Privacy Choices&rdquo; on that page. Until you select
+          &ldquo;Accept analytics,&rdquo; no
           analytics service is loaded and no information about your visit is sent to Google. If you
           accept, we use Google Tag Manager and Google Analytics 4, services provided by Google LLC,
           to understand how the website is used and which campaigns (for example, a QR code, flyer,

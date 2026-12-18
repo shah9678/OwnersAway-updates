@@ -32,7 +32,7 @@ Nearly all text lives in src/data.js — nav, hero, steps, services,
 industries, team, FAQ, form options, social URLs, and the Web3Forms key.
 
 ## Analytics (Google Tag Manager + GA4)
-Container `GTM-NLGDMCHC`, GA4 property `G-KKH9J3T42S`. GA4 is configured
+Container `GTM-NCBCLJBB`, GA4 property `G-KKH9J3T42S`. GA4 is configured
 inside the GTM container; there is no gtag.js on the site.
 
 - `public/js/analytics.js` (loaded by `index.html` and `public/card/index.html`)
@@ -42,6 +42,11 @@ inside the GTM container; there is no gtag.js on the site.
   "Privacy Choices" (footer of every page, and on the card) reopens the choice;
   withdrawing stops tracking and deletes the `_ga*` cookies. The choice is kept
   in `localStorage` (`oa-consent`) for 12 months.
+- The business card (`/card/`) never shows the banner or reserves space for
+  it. It respects a choice already made on the website (accepted: analytics on;
+  unknown, rejected, withdrawn, or expired: GTM is not loaded and nothing is
+  sent), never grants consent itself, and its discreet "Privacy Choices" link
+  opens the settings only when selected.
 - Advertising consent is always denied. Do not add Google Ads or Meta Pixel
   tags without updating the consent banner, the Privacy Policy, and
   `public/_headers`.

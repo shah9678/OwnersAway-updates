@@ -194,7 +194,7 @@ export const LEGAL_VERSION = { iso: "2026-12-02", label: "December 2, 2026" };
 // The Privacy Policy is versioned separately so changes to it do not alter the
 // dates on the unchanged Terms and Accessibility pages. Update this whenever
 // the Privacy Policy changes; it is recorded with each form submission.
-export const PRIVACY_VERSION = { iso: "2026-12-17", label: "December 17, 2026" };
+export const PRIVACY_VERSION = { iso: "2026-12-18", label: "December 18, 2026" };
 
 // Shown next to the optional SMS checkbox and saved verbatim with each
 // opt-in as proof of consent. Changing it changes what people agree to, so
