@@ -873,6 +873,71 @@ test.describe("legal document versions", () => {
   });
 });
 
+test.describe("Privacy Policy wording", () => {
+  const policyText = async (page) => {
+    await open(page, "/privacy");
+    await expect(page.locator(".oa-legal h1")).toHaveText("Privacy Policy");
+    return (await page.locator(".oa-legal").innerText()).replace(/\s+/g, " ");
+  };
+
+  test("keeps all 17 sections, the SMS disclosures and the contact details", async ({ page }) => {
+    await open(page, "/privacy");
+    const headings = await page.locator(".oa-legal h2").allInnerTexts();
+    expect(headings).toHaveLength(17);
+    headings.forEach((h, i) => expect(h.startsWith(`${i + 1}. `)).toBe(true));
+    const text = await policyText(page);
+    for (const kept of [
+      "Text messages (SMS) are optional.",
+      "reply STOP to any message to stop receiving texts",
+      "reply HELP to any message",
+      "We do not sell, rent, or share your mobile phone number",
+      "inquiry@ownerawayusa.com",
+      "Global Privacy Control (GPC) signal",
+    ]) {
+      expect(text).toContain(kept);
+    }
+    await expect(page.locator(".oa-legal button[data-oa-privacy-choices]")).toBeVisible();
+  });
+
+  test("discloses the 12-month consent preference and the logo session-storage entry", async ({ page }) => {
+    const text = await policyText(page);
+    expect(text).toContain("We keep your analytics choice for up to 12 months, after which we ask again");
+    expect(text).toContain("oa-logo-intro");
+    expect(text).toContain("session storage");
+    expect(text).toContain("functional browser-session preference, not analytics or advertising");
+  });
+
+  test("describes referrers, page paths, retention and the disabled Google features precisely", async ({ page }) => {
+    const text = await policyText(page);
+    expect(text).toContain("External referring websites are reduced to their origin");
+    expect(text).toContain("sanitized page path");
+    expect(text).toContain("which may be retained");
+    expect(text).toContain("retain user-level and event-level data for 14 months");
+    expect(text).toContain("aggregated statistical reports may be retained longer");
+    expect(text).toContain("disabled advertising features, remarketing, advertising personalization, and Google Signals");
+    // No absolute claim about what Google can recognize.
+    expect(text).not.toMatch(/recognizes your browser only on our website/);
+    expect(text).not.toMatch(/no longer than 14 months/);
+  });
+
+  test("describes the business card consent behavior", async ({ page }) => {
+    const text = await policyText(page);
+    expect(text).toContain("does not automatically display a consent banner");
+    expect(text).toContain("only if a valid acceptance preference already exists in the same browser");
+    expect(text).toContain("explicitly accept through “Privacy Choices” on that page");
+  });
+
+  test("storage and cookie names have a space or punctuation on both sides", async ({ page }) => {
+    const text = await policyText(page);
+    for (const name of ["oa-theme", "oa-consent", "oa-logo-intro", "_ga_KKH9J3T42S", "utm_source"]) {
+      const glued = new RegExp(`[A-Za-z:,.]${name}|${name}[A-Za-z]`);
+      expect(text, `"${name}" must not run into the surrounding words`).not.toMatch(glued);
+      expect(text).toContain(name);
+    }
+    expect(text).toMatch(/(^|[\s(])_ga and _ga_KKH9J3T42S\)/);
+  });
+});
+
 test.describe("campaign validation", () => {
   const hostile = [
     ["a person's name", "jane_smith", "jane"],
