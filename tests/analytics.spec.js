@@ -39,8 +39,8 @@ const PII_FRAGMENTS = [
 
 // ------------------------------------------------------------------ helpers
 
-async function instrument(page, { web3forms = "success" } = {}) {
-  const net = { external: [], formPosts: [], web3forms };
+async function instrument(page, { web3forms = "success", web3formsResponse = null } = {}) {
+  const net = { external: [], formPosts: [], web3forms, web3formsResponse };
 
   await page.addInitScript(() => {
     window.__csp = [];
@@ -83,6 +83,16 @@ async function instrument(page, { web3forms = "success" } = {}) {
         return;
       }
       net.formPosts.push(request.postDataJSON());
+      if (net.web3formsResponse) {
+        const { status, body, contentType = "application/json" } = net.web3formsResponse;
+        await route.fulfill({
+          status,
+          headers: cors,
+          contentType,
+          body: typeof body === "string" ? body : JSON.stringify(body),
+        });
+        return;
+      }
       if (net.web3forms === "network") {
         await route.abort("failed");
         return;
@@ -783,6 +793,58 @@ test.describe("lead tracking", () => {
 
     await expect(page.locator(".oa-form-success")).toBeVisible();
     expect(net.formPosts).toHaveLength(0);
+    expect(await eventsOf(page, "generate_lead")).toEqual([]);
+  });
+
+  // A submission counts (success screen and generate_lead) only when the HTTP
+  // status is OK AND Web3Forms reports success:true. Every other combination
+  // must show the existing error, keep the form, and record no lead.
+  const responses = [
+    [400, false, false],
+    [500, false, false],
+    [400, true, false],
+    [500, true, false],
+    [200, false, false],
+    [200, true, true],
+  ];
+  for (const [status, success, accepted] of responses) {
+    test(`HTTP ${status} with success:${success} ${accepted ? "is a confirmed lead" : "is not a lead and shows the error"}`, async ({ page }) => {
+      const body = success ? { success: true } : { success: false, message: "Rejected" };
+      const net = await openAccepted(page, "/apply", { web3formsResponse: { status, body } });
+      await fillRequestForm(page);
+      await waitForHumanSpeed(page);
+      await submitRequest(page).click();
+
+      if (accepted) {
+        await expect(page.locator(".oa-form-success")).toBeVisible();
+        await expect(page.locator(".oa-form-error")).toHaveCount(0);
+        expect(net.formPosts).toHaveLength(1);
+        expect(await eventsOf(page, "generate_lead")).toHaveLength(1);
+        return;
+      }
+
+      await expect(page.locator(".oa-form-error")).toBeVisible();
+      await expect(page.locator(".oa-form-error")).toContainText("something went wrong");
+      await page.waitForTimeout(400);
+      await expect(page.locator(".oa-form-success")).toHaveCount(0);
+      // The visitor keeps what they typed and can retry.
+      await expect(page.locator("#fullName")).toHaveValue(PII.name);
+      expect(net.formPosts).toHaveLength(1);
+      expect(await eventsOf(page, "generate_lead")).toEqual([]);
+    });
+  }
+
+  test("HTTP 500 with a non-JSON body keeps the existing error handling and is not a lead", async ({ page }) => {
+    const net = await openAccepted(page, "/apply", {
+      web3formsResponse: { status: 500, contentType: "text/html", body: "<html><body>Internal Server Error</body></html>" },
+    });
+    await fillRequestForm(page);
+    await waitForHumanSpeed(page);
+    await submitRequest(page).click();
+
+    await expect(page.locator(".oa-form-error")).toBeVisible();
+    await expect(page.locator(".oa-form-success")).toHaveCount(0);
+    expect(net.formPosts).toHaveLength(1);
     expect(await eventsOf(page, "generate_lead")).toEqual([]);
   });
 });

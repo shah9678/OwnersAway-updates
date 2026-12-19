@@ -297,7 +297,8 @@ export default function ApplyForm() {
           }),
         });
         const data = await res.json();
-        if (!data.success) throw new Error(data.message || "Submission failed");
+        // Both the HTTP status and Web3Forms' own flag must say success.
+        if (!res.ok || !data.success) throw new Error(data.message || "Submission failed");
         trackLead();
       } else {
         mailtoFallback(phone, clean);
