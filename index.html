@@ -166,6 +166,11 @@
   </script>
 
     <script src="/js/canonical-init.js"></script>
+
+    <!-- Consent-gated analytics (GTM). Deferred so it runs before the app
+         bundle below and can observe every navigation. -->
+    <link rel="stylesheet" href="/css/analytics.css" />
+    <script src="/js/analytics.js" defer></script>
     
 </head>
   <body>

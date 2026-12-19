@@ -1,0 +1,206 @@
+/* Analytics consent banner and "Privacy Choices" controls.
+   Shared by the React site and the standalone /card/ page, so colours come
+   from whichever theme tokens the host page defines (site: --surface, --text,
+   --border, --gold-text; card: --panel, --ink, --line, --gold) with fallbacks.
+   Class names use the "oa-ac" prefix: ".oa-consent" is already the form's
+   consent checkbox block in src/oa.css. */
+
+.oa-ac {
+  --ac-bg: var(--surface, var(--panel, #ffffff));
+  --ac-text: var(--text, var(--ink, #0a2342));
+  --ac-muted: var(--text-muted, var(--muted, #4a5b72));
+  --ac-border: var(--border, var(--line, #c9d6e6));
+  --ac-focus: var(--gold-text, var(--gold, #8a6420));
+
+  position: fixed;
+  z-index: 1000;
+  left: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(46rem, calc(100% - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px 20px;
+  padding: 16px 20px;
+  box-sizing: border-box;
+  background: var(--ac-bg);
+  color: var(--ac-text);
+  border: 1px solid var(--ac-border);
+  border-radius: 12px;
+  box-shadow: 0 10px 32px rgba(7, 26, 51, .28);
+  font: 400 .9375rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.oa-ac:focus {
+  outline: none;
+}
+
+.oa-ac:focus-visible {
+  outline: 3px solid var(--ac-focus);
+  outline-offset: 2px;
+}
+
+.oa-ac__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.oa-ac__title {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.oa-ac__text,
+.oa-ac__status {
+  margin: 0;
+  color: var(--ac-muted);
+}
+
+.oa-ac__status {
+  margin-top: 6px;
+  color: var(--ac-text);
+  font-weight: 600;
+}
+
+.oa-ac__link {
+  color: var(--ac-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.oa-ac__actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Accept and Reject are deliberately identical in size, weight, and colour. */
+.oa-ac__btn,
+.oa-ac__close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border: 2px solid var(--ac-text);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ac-text);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.oa-ac__btn:hover,
+.oa-ac__close:hover {
+  background: var(--ac-text);
+  color: var(--ac-bg);
+}
+
+/* Same width for both labels so neither option looks smaller. */
+.oa-ac__btn {
+  min-width: 10rem;
+}
+
+.oa-ac__close {
+  border-color: transparent;
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.oa-ac__btn:focus-visible,
+.oa-ac__close:focus-visible,
+.oa-ac__link:focus-visible {
+  outline: 3px solid var(--ac-focus);
+  outline-offset: 2px;
+}
+
+/* Keeps the banner from covering the footer or the request form's submit
+   button: the page gains bottom space equal to the banner's height. */
+html.oa-ac-open body {
+  padding-bottom: calc(var(--oa-ac-height, 0px) + 32px);
+}
+
+.oa-ac-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  /* Compact layout: the title is dropped (the dialog keeps its accessible
+     name via aria-label), spacing is tightened, and the buttons stay 44px
+     tall and identical so both choices remain equally prominent. */
+  .oa-ac {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: calc(100vh - 16px);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+    font-size: .8125rem;
+    line-height: 1.35;
+  }
+
+  .oa-ac__title {
+    display: none;
+  }
+
+  .oa-ac__status {
+    margin-top: 4px;
+  }
+
+  .oa-ac__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .oa-ac__btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 8px;
+  }
+
+  .oa-ac__close {
+    flex: 1 0 100%;
+    min-height: 36px;
+  }
+
+  html.oa-ac-open body {
+    padding-bottom: calc(var(--oa-ac-height, 0px) + 12px);
+  }
+}
+
+/* "Privacy Choices" control on the standalone card page. */
+.oa-ac-card-links {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: .875rem;
+  color: var(--muted, #bfcbe0);
+}
+
+.oa-ac-card-links a,
+.oa-ac-card-links button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 .5rem;
+  border: 0;
+  background: none;
+  color: var(--ink, #f7f5ef);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

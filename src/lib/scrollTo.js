@@ -3,11 +3,13 @@
 // /privacy), navigate there instead. On success, the URL is updated
 // to the section's clean path (e.g. /faq) via the History API, so a
 // refresh or a copied link reopens that section.
+import { carryCampaign } from "./analytics";
+
 export default function scrollToPath(path) {
   const id = path.replace(/^\//, "");
   const el = document.getElementById(id);
   if (!el) {
-    window.location.href = path;
+    window.location.href = carryCampaign(path);
     return;
   }
   const header = document.querySelector(".oa-header");
