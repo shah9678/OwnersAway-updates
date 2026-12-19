@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { addPreviewHosts, headersForContext, PREVIEW_ADDITIONS } from "../scripts/preview-headers.mjs";
 
 // Analytics tests. Every Google/GTM request is intercepted: gtm.js is
 // replaced with a stub and all other external hosts are aborted, so nothing
@@ -255,6 +259,90 @@ test.describe("configuration", () => {
     expect(card).toContain('<meta name="robots" content="noindex,follow">');
     expect(readFileSync("public/robots.txt", "utf8")).toContain("Sitemap: https://ownerawayusa.com/sitemap.xml");
     expect(readFileSync("public/sitemap.xml", "utf8").match(/<loc>/g)).toHaveLength(4);
+  });
+});
+
+test.describe("preview-only CSP for Tag Assistant", () => {
+  const headers = readFileSync("public/_headers", "utf8");
+  const policyOf = (text) =>
+    Object.fromEntries(
+      text
+        .split("\n")
+        .find((l) => l.trim().startsWith("Content-Security-Policy:"))
+        .trim()
+        .slice("Content-Security-Policy:".length)
+        .split(";")
+        .map((d) => d.trim())
+        .filter(Boolean)
+        .map((d) => {
+          const [name, ...values] = d.split(/\s+/);
+          return [name, values];
+        }),
+    );
+
+  test("production headers and any non-preview context are returned untouched", () => {
+    for (const context of ["production", undefined, "", "dev", "branch", "Production"]) {
+      expect(headersForContext(headers, context)).toBe(headers);
+    }
+    expect(readFileSync("package.json", "utf8")).toContain('"build": "vite build && node scripts/preview-headers.mjs"');
+  });
+
+  for (const context of ["deploy-preview", "branch-deploy"]) {
+    test(`${context} adds exactly Google's documented Tag Assistant hosts and nothing else`, () => {
+      const base = policyOf(headers);
+      const preview = policyOf(headersForContext(headers, context));
+
+      expect(Object.keys(preview)).toEqual(Object.keys(base));
+      for (const [name, values] of Object.entries(base)) {
+        const extra = PREVIEW_ADDITIONS[name] || [];
+        expect(preview[name]).toEqual([...values, ...extra]);
+      }
+      expect(PREVIEW_ADDITIONS).toEqual({
+        "script-src": ["https://tagmanager.google.com"],
+        "style-src": ["https://www.googletagmanager.com", "https://tagmanager.google.com", "https://fonts.googleapis.com"],
+        "img-src": ["https://ssl.gstatic.com", "https://www.gstatic.com"],
+        "font-src": ["https://fonts.gstatic.com", "data:"],
+      });
+
+      const flat = Object.values(preview).flat();
+      expect(flat).not.toContain("'unsafe-eval'");
+      expect(preview["script-src"]).not.toContain("'unsafe-inline'");
+      expect(flat.join(" ")).not.toMatch(/netlify/i);
+      // No wildcard beyond those already in the production policy.
+      const wildcards = (p) => Object.values(p).flat().filter((v) => v.includes("*")).sort();
+      expect(wildcards(preview)).toEqual(wildcards(base));
+      // The other directives, and every other header line, are identical.
+      for (const name of ["default-src", "connect-src", "frame-ancestors", "base-uri", "form-action", "object-src"]) {
+        expect(preview[name]).toEqual(base[name]);
+      }
+      expect(headersForContext(headers, context).replace(/Content-Security-Policy:.*/, "")).toBe(
+        headers.replace(/Content-Security-Policy:.*/, ""),
+      );
+    });
+  }
+
+  test("adding the hosts twice changes nothing, and a malformed headers file fails loudly", () => {
+    const once = addPreviewHosts(headers);
+    expect(addPreviewHosts(once)).toBe(once);
+    expect(() => addPreviewHosts("/*\n  X-Frame-Options: DENY\n")).toThrow(/exactly one/);
+    expect(() => addPreviewHosts(headers + "\n  Content-Security-Policy: default-src 'self'\n")).toThrow(/exactly one/);
+  });
+
+  test("the build step edits dist/_headers only for preview contexts", () => {
+    const dir = mkdtempSync(join(tmpdir(), "oa-headers-"));
+    const run = (context) => {
+      const file = join(dir, `_headers-${context || "unset"}`);
+      writeFileSync(file, headers);
+      const env = { ...process.env };
+      delete env.CONTEXT;
+      if (context) env.CONTEXT = context;
+      execFileSync("node", ["scripts/preview-headers.mjs", file], { env });
+      return readFileSync(file, "utf8");
+    };
+    expect(run("production")).toBe(headers);
+    expect(run(undefined)).toBe(headers);
+    expect(run("deploy-preview")).toBe(headersForContext(headers, "deploy-preview"));
+    expect(run("deploy-preview")).not.toBe(headers);
   });
 });
 
@@ -885,6 +973,59 @@ test.describe("addresses are cleaned before Google can see them", () => {
     await page.reload();
     expect(await page.evaluate(() => location.search)).toBe("?foo=bar");
     await expect(page.locator(".oa-legal h1")).toHaveText("Privacy Policy");
+  });
+
+  test("Tag Assistant parameters survive the cleaning, before GTM loads, and never reach a payload", async ({ page, baseURL }) => {
+    await instrument(page);
+    const addressWhenGtmRequested = [];
+    page.on("request", (r) => {
+      if (r.url() === GTM_URL) addressWhenGtmRequested.push(page.url());
+    });
+    await page.goto(
+      "/?email=jane@example.com&gtm_debug=1234567890123&gtm_auth=Ab_c-123&gtm_preview=env-5&gtm_foo=bar&fbclid=z&utm_source=gnht",
+    );
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+
+    expect(await page.evaluate(() => location.search)).toBe(
+      "?utm_source=gnht&gtm_debug=1234567890123&gtm_auth=Ab_c-123&gtm_preview=env-5",
+    );
+    // GTM reads these from the address when it loads, so they must already be there.
+    expect(addressWhenGtmRequested).toHaveLength(1);
+    expect(addressWhenGtmRequested[0]).toContain("gtm_debug=1234567890123");
+    expect(addressWhenGtmRequested[0]).toContain("gtm_preview=env-5");
+    expect(addressWhenGtmRequested[0]).not.toMatch(/email|fbclid|gtm_foo/);
+
+    expect((await pageViews(page))[0].page_location).toBe(`${baseURL}/?utm_source=gnht`);
+    const everything = JSON.stringify(await readDataLayer(page));
+    expect(everything).not.toMatch(/1234567890123|Ab_c-123|env-5|gtm_debug|gtm_auth|gtm_preview|jane|fbclid/);
+  });
+
+  test("the preview parameters are also kept on later pages and never put into events", async ({ page }) => {
+    await open(page, "/?gtm_debug=1234567890123");
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    await page.evaluate(() => history.pushState(null, "", "/terms?gtm_debug=987654321&email=jane@example.com"));
+    await expect.poll(async () => (await pageViews(page)).length).toBe(2);
+    expect(await page.evaluate(() => location.search)).toBe("?gtm_debug=987654321");
+    await page.locator(".oa-header-cta").click();
+    await page.waitForTimeout(300);
+    expect(JSON.stringify(await readDataLayer(page))).not.toMatch(/gtm_debug|987654321|1234567890123|jane/);
+  });
+
+  test("anything that is not a plain token is dropped", async ({ page }) => {
+    await open(page, `/?gtm_debug=%3Cscript%3E&gtm_auth=a@b.c&gtm_preview=${"a".repeat(65)}`);
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect(await page.evaluate(() => location.search)).toBe("");
+  });
+
+  test("before a choice the parameters are left alone and are never carried to other pages", async ({ page }) => {
+    await open(page, `/?gtm_debug=1234567890123&${QR_QUERY}`);
+    expect(await page.evaluate(() => location.search)).toBe(`?gtm_debug=1234567890123&${QR_QUERY}`);
+    await page.locator(".oa-legal-links a[href='/privacy']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/privacy");
+    expect(await page.evaluate(() => location.search)).toBe(`?${QR_QUERY}`);
   });
 });
 

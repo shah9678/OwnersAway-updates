@@ -13,8 +13,10 @@
 #     and *.analytics.google.com entries (a wildcard does not match the bare
 #     analytics.google.com host, which is listed separately). Keep GTM free of Custom HTML and
 #     Custom JavaScript, which would need 'unsafe-inline' / 'unsafe-eval'.
-#     Tag Assistant preview needs extra hosts, so use it on a deploy preview
-#     (see README) rather than loosening this policy.
+#     Tag Assistant preview needs a few extra Google hosts. They are NOT in
+#     this file: scripts/preview-headers.mjs (run by `npm run build`) appends
+#     them to dist/_headers only for Netlify deploy previews and branch
+#     deploys, so production keeps exactly the policy below.
 #   - The request form posts to api.web3forms.com (connect-src).
 #   - style-src needs 'unsafe-inline' for React style={{...}} attributes.
 # To roll back quickly, delete this file (or one line) and redeploy.

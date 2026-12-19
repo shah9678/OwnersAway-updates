@@ -313,15 +313,43 @@
     document.head.appendChild(script);
   }
 
-  // Keeps the address bar to the page itself plus recognized campaign tags,
-  // so the raw URL Google's tag reads for its own automatic events can never
-  // carry anything else (an email in a query string, a click ID, ...). The
-  // hash is kept: Google does not send it and the site uses it for anchors.
+  // Tag Assistant attaches to a page through these parameters (gtm_debug on the
+  // page address, gtm_auth / gtm_preview for the preview environment), and
+  // Google's container script reads them from the address when it loads.
+  // They are kept, only when the value is a plain token, so cleaning the
+  // address never breaks preview mode. They exist only in the address bar:
+  // every URL placed in dataLayer or in a Google `set` is rebuilt from the
+  // route plus recognized campaign tags, and carried-over links use campaign
+  // tags only, so these values never reach an analytics payload.
+  var GTM_PREVIEW_KEYS = ["gtm_debug", "gtm_auth", "gtm_preview"];
+
+  function previewQuery(search) {
+    var parts = [];
+    var params;
+    try {
+      params = new URLSearchParams(search || "");
+    } catch (e) {
+      return parts;
+    }
+    GTM_PREVIEW_KEYS.forEach(function (key) {
+      var value = params.get(key);
+      if (value && /^[A-Za-z0-9_-]{1,64}$/.test(value)) parts.push(key + "=" + value);
+    });
+    return parts;
+  }
+
+  // Keeps the address bar to the page itself plus recognized campaign tags
+  // (and the preview parameters above), so the raw URL Google's tag reads for
+  // its own automatic events can never carry anything else (an email in a
+  // query string, a click ID, ...). The hash is kept: Google does not send it
+  // and the site uses it for anchors.
   function cleanAddress() {
     var search = window.location.search;
     if (!search) return;
     var campaign = cleanCampaign(search);
-    var clean = campaign ? "?" + campaignQuery(campaign) : "";
+    var parts = campaign ? [campaignQuery(campaign)] : [];
+    parts = parts.concat(previewQuery(search));
+    var clean = parts.length ? "?" + parts.join("&") : "";
     if (clean === search) return;
     try {
       nativeReplaceState.call(window.history, window.history.state, "", window.location.pathname + clean + window.location.hash);

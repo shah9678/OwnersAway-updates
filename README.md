@@ -102,6 +102,13 @@ inside the GTM container; there is no gtag.js on the site.
 - Hosting: production is served by Netlify (`public/_headers` and
   `public/_redirects` are Netlify files). The CSP allows only the Google hosts
   analytics needs; GTM must not use Custom HTML or Custom JavaScript tags.
+- Tag Assistant preview: it needs a few extra Google hosts. `npm run build`
+  runs `scripts/preview-headers.mjs`, which adds exactly those hosts (Google's
+  documented "Preview Mode" list) to `dist/_headers` only for Netlify deploy
+  previews and branch deploys (`CONTEXT=deploy-preview|branch-deploy`).
+  Production and local builds keep `public/_headers` unchanged. While
+  connected, the page address keeps `gtm_debug`, `gtm_auth` and `gtm_preview`
+  (plain-token values only); they never enter an analytics payload.
 - Rollback: pause or roll back the GTM container version (stops all
   collection immediately), or revert the analytics commit and redeploy.
 

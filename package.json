@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/preview-headers.mjs",
     "preview": "vite preview",
     "test:analytics": "playwright test"
   },
