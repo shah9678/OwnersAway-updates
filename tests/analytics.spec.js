@@ -859,7 +859,7 @@ test.describe("legal document versions", () => {
     await page.goto("/accessibility");
     await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 2, 2026");
     await page.goto("/privacy");
-    await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 18, 2026");
+    await expect(page.locator(".oa-legal-date")).toHaveText("Last updated: December 20, 2026");
   });
 
   test("form submissions record each document's own version", async ({ page }) => {
@@ -869,7 +869,7 @@ test.describe("legal document versions", () => {
     await waitForHumanSpeed(page);
     await submitRequest(page).click();
     await expect(page.locator(".oa-form-success")).toBeVisible();
-    expect(net.formPosts[0]).toMatchObject({ termsVersion: "2026-12-02", privacyVersion: "2026-12-18" });
+    expect(net.formPosts[0]).toMatchObject({ termsVersion: "2026-12-02", privacyVersion: "2026-12-20" });
   });
 });
 
@@ -899,9 +899,11 @@ test.describe("Privacy Policy wording", () => {
     await expect(page.locator(".oa-legal button[data-oa-privacy-choices]")).toBeVisible();
   });
 
-  test("discloses the 12-month consent preference and the logo session-storage entry", async ({ page }) => {
+  test("states the 365-day consent validity, expired-preference storage, and the logo session-storage entry", async ({ page }) => {
     const text = await policyText(page);
-    expect(text).toContain("We keep your analytics choice for up to 12 months, after which we ask again");
+    expect(text).toContain("We treat an analytics choice as valid for up to 365 days, after which we ask again");
+    expect(text).toContain("An expired preference may remain in your browser storage until it is replaced or you clear it");
+    expect(text).not.toContain("up to 12 months");
     expect(text).toContain("oa-logo-intro");
     expect(text).toContain("session storage");
     expect(text).toContain("functional browser-session preference, not analytics or advertising");
@@ -918,18 +920,50 @@ test.describe("Privacy Policy wording", () => {
     // No absolute claim about what Google can recognize.
     expect(text).not.toMatch(/recognizes your browser only on our website/);
     expect(text).not.toMatch(/no longer than 14 months/);
+    // Consent-based Google Analytics is stated plainly next to the no-advertising-trackers statement.
+    expect(text).toContain("and we do not use advertising trackers or cross-site behavioral tracking technologies");
+    expect(text).toContain("We use Google Analytics only with your consent");
+    expect(text).not.toMatch(/and We /);
   });
 
   test("describes the business card consent behavior", async ({ page }) => {
     const text = await policyText(page);
     expect(text).toContain("does not automatically display a consent banner");
     expect(text).toContain("only if a valid acceptance preference already exists in the same browser");
+    expect(text).toContain("within the last 365 days");
     expect(text).toContain("explicitly accept through “Privacy Choices” on that page");
+  });
+
+  test("describes the implemented Global Privacy Control behavior and its limits", async ({ page }) => {
+    const text = await policyText(page);
+    for (const stated of [
+      "If your browser exposes a Global Privacy Control (GPC) signal to our website, we keep optional analytics off on every page, including the digital business card",
+      "we do not load Google Tag Manager or Google Analytics",
+      "we do not send analytics events",
+      "we ignore any earlier acceptance",
+      "we delete the Google Analytics cookies this website set",
+      "we do not accept an analytics choice",
+      "we do not restore your earlier acceptance; we ask again before analytics can run",
+      "Normal use of the website, including the request form, is unaffected",
+      "navigator.globalPrivacyControl",
+      "only when a page loads",
+      "A browser that sends GPC only as a Sec-GPC request header, without making it available to web pages, may not be detected",
+      "a change to your browser setting applies the next time you load a page",
+      "Our Do Not Track behavior described above is unchanged",
+    ]) {
+      expect(text, stated).toContain(stated);
+    }
+    const gpcText = text.slice(
+      text.indexOf("If your browser exposes a Global Privacy Control"),
+      text.indexOf("Our Do Not Track behavior described above is unchanged"),
+    );
+    expect(gpcText.length).toBeGreaterThan(500);
+    expect(gpcText).not.toMatch(/guarantee|fully compliant|ensures compliance|compliance with/i);
   });
 
   test("storage and cookie names have a space or punctuation on both sides", async ({ page }) => {
     const text = await policyText(page);
-    for (const name of ["oa-theme", "oa-consent", "oa-logo-intro", "_ga_KKH9J3T42S", "utm_source"]) {
+    for (const name of ["oa-theme", "oa-consent", "oa-logo-intro", "_ga_KKH9J3T42S", "utm_source", "Sec-GPC"]) {
       const glued = new RegExp(`[A-Za-z:,.]${name}|${name}[A-Za-z]`);
       expect(text, `"${name}" must not run into the surrounding words`).not.toMatch(glued);
       expect(text).toContain(name);
@@ -1357,6 +1391,294 @@ test.describe("business card (/card/) has no banner and never grants consent its
     await page.locator("#show-qr").click();
     await expect(page.locator("#share-qr img.qr")).toBeVisible();
     await cardIsClean(page);
+  });
+});
+
+test.describe("Global Privacy Control (navigator.globalPrivacyControl === true)", () => {
+  // Chromium does not expose the property, so tests define it. sessionStorage
+  // `__gpcOff` lets a test switch the signal off for later page loads.
+  async function openWithGpc(page, url, { seed = null, gpc = true, options = {} } = {}) {
+    const net = await instrument(page, options);
+    await page.addInitScript(
+      (arg) => {
+        if (arg.gpc !== null && sessionStorage.getItem("__gpcOff") !== "1") {
+          Object.defineProperty(navigator, "globalPrivacyControl", { value: arg.gpc, configurable: true });
+        }
+        if (arg.seed && !sessionStorage.getItem("__seeded")) {
+          sessionStorage.setItem("__seeded", "1");
+          localStorage.setItem(
+            "oa-consent",
+            JSON.stringify({ v: 1, analytics: arg.seed, ts: new Date().toISOString() }),
+          );
+        }
+      },
+      { gpc, seed },
+    );
+    await page.goto(url);
+    return net;
+  }
+
+  const storedRecord = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("oa-consent")));
+  const seedCookies = (page) =>
+    page.context().addCookies([
+      { name: "_ga", value: "GA1.1.111.222", domain: "localhost", path: "/" },
+      { name: "_ga_KKH9J3T42S", value: "GS2.1.s1", domain: "localhost", path: "/" },
+      { name: "oa_unrelated", value: "keep", domain: "localhost", path: "/" },
+    ]);
+  const cookieNames = async (page) => (await page.context().cookies()).map((c) => c.name).sort();
+
+  const nothingGoogle = async (page, net) => {
+    expect(googleRequests(net)).toEqual([]);
+    expect(await page.evaluate(() => window.__gtmStubLoaded)).toBeUndefined();
+    expect((await readDataLayer(page)).filter((i) => i.event)).toEqual([]);
+    expect(await page.evaluate(() => window.dataLayer.filter((i) => i && i[0] === "consent" && i[1] === "update").length)).toBe(0);
+  };
+
+  const explanation = async (page) => {
+    await privacyChoices(page).click();
+    await expect(banner(page)).toBeVisible();
+    await expect(banner(page)).toContainText("Global Privacy Control (GPC) signal");
+    await expect(banner(page)).toContainText("cannot be turned on while the signal is active");
+    await expect(banner(page)).toContainText("we will ask you again");
+    await expect(accept(page)).toHaveCount(0);
+    await expect(reject(page)).toHaveCount(0);
+    await expect(banner(page).getByRole("link", { name: "Privacy Policy" })).toBeVisible();
+  };
+
+  test("first visit: no banner, GTM stays unloaded, nothing is sent or stored", async ({ page }) => {
+    const net = await openWithGpc(page, "/");
+    await expect(page.locator("h1").first()).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(banner(page)).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.classList.contains("oa-ac-open"))).toBe(false);
+    await nothingGoogle(page, net);
+    expect(await page.context().cookies()).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem("oa-consent"))).toBeNull();
+  });
+
+  test("Privacy Choices stays available and explains the browser preference, with no Accept option", async ({ page }) => {
+    const net = await openWithGpc(page, "/");
+    await explanation(page);
+    await expect(banner(page)).toContainText("Analytics is currently off.");
+    await banner(page).getByRole("button", { name: "Close" }).click();
+    await expect(banner(page)).toHaveCount(0);
+    await expect(privacyChoices(page).first()).toBeFocused();
+
+    await privacyChoices(page).click();
+    await page.keyboard.press("Escape");
+    await expect(banner(page)).toHaveCount(0);
+    await nothingGoogle(page, net);
+  });
+
+  test("previously granted consent is overridden: record marked denied, GA cookies cleared, nothing sent", async ({ page }) => {
+    await seedCookies(page);
+    const net = await openWithGpc(page, "/", { seed: "granted" });
+    await expect.poll(() => storedRecord(page).then((r) => r.analytics)).toBe("denied");
+    expect((await storedRecord(page)).gpc).toBe(true);
+    expect(await page.evaluate(() => window.OwnerAwayAnalytics.getConsent())).toBe("denied");
+    expect(await cookieNames(page)).toEqual(["oa_unrelated"]);
+    await page.waitForTimeout(500);
+    await expect(banner(page)).toHaveCount(0);
+    await nothingGoogle(page, net);
+  });
+
+  test("a previously denied choice is left exactly as the visitor made it", async ({ page }) => {
+    const net = await openWithGpc(page, "/", { seed: "denied" });
+    await page.waitForTimeout(400);
+    const record = await storedRecord(page);
+    expect(record.analytics).toBe("denied");
+    expect(record.gpc).toBeUndefined();
+    await expect(banner(page)).toHaveCount(0);
+    await nothingGoogle(page, net);
+  });
+
+  test("analytics cookie cleanup uses the existing mechanism and only touches Google Analytics cookies", async ({ page }) => {
+    await seedCookies(page);
+    expect(await cookieNames(page)).toEqual(["_ga", "_ga_KKH9J3T42S", "oa_unrelated"]);
+    await openWithGpc(page, "/");
+    await expect.poll(() => cookieNames(page)).toEqual(["oa_unrelated"]);
+  });
+
+  test("business card: no banner, no GTM, cookies cleared, Privacy Choices explains", async ({ page }) => {
+    await seedCookies(page);
+    const net = await openWithGpc(page, "/card/", { seed: "granted" });
+    await expect.poll(() => storedRecord(page).then((r) => r.analytics)).toBe("denied");
+    await page.waitForTimeout(500);
+    await expect(banner(page)).toHaveCount(0);
+    expect(await cookieNames(page)).toEqual(["oa_unrelated"]);
+    await nothingGoogle(page, net);
+    await expect(page.locator("h1")).toHaveText("Shivam Shah");
+    await explanation(page);
+  });
+
+  test("business card first visit with GPC records nothing and sends nothing", async ({ page }) => {
+    const net = await openWithGpc(page, "/card/");
+    await page.waitForTimeout(500);
+    await expect(banner(page)).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("oa-consent"))).toBeNull();
+    await nothingGoogle(page, net);
+  });
+
+  test("acceptance cannot override an active GPC signal, including one written by another tab", async ({ page, context }) => {
+    const net = await openWithGpc(page, "/");
+    await explanation(page);
+
+    const other = await context.newPage();
+    const otherNet = await instrument(other);
+    await other.addInitScript(() => {
+      Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+    });
+    await other.goto("/");
+    await other.evaluate(() =>
+      localStorage.setItem("oa-consent", JSON.stringify({ v: 1, analytics: "granted", ts: new Date().toISOString() })),
+    );
+    await expect.poll(() => storedRecord(page).then((r) => r.analytics)).toBe("denied");
+    expect((await storedRecord(page)).gpc).toBe(true);
+    await other.waitForTimeout(300);
+    await nothingGoogle(page, net);
+    await nothingGoogle(other, otherNet);
+    await other.close();
+  });
+
+  test("a stored acceptance written while GPC is active is overridden on the next load", async ({ page }) => {
+    const net = await openWithGpc(page, "/");
+    await page.evaluate(() =>
+      localStorage.setItem("oa-consent", JSON.stringify({ v: 1, analytics: "granted", ts: new Date().toISOString() })),
+    );
+    await page.reload();
+    await expect.poll(() => storedRecord(page).then((r) => r.analytics)).toBe("denied");
+    expect((await storedRecord(page)).gpc).toBe(true);
+    await nothingGoogle(page, net);
+  });
+
+  test("when GPC is turned off later, the earlier acceptance is not restored and a fresh choice is required", async ({ page }) => {
+    const net = await openWithGpc(page, "/", { seed: "granted" });
+    await expect.poll(() => storedRecord(page).then((r) => r.gpc)).toBe(true);
+    await nothingGoogle(page, net);
+
+    await page.evaluate(() => sessionStorage.setItem("__gpcOff", "1"));
+    await page.reload();
+    await expect(banner(page)).toBeVisible();
+    await expect(accept(page)).toBeVisible();
+    expect(await page.evaluate(() => window.OwnerAwayAnalytics.getConsent())).toBeNull();
+    await page.waitForTimeout(400);
+    await nothingGoogle(page, net);
+
+    // The card must not treat the overridden acceptance as valid either.
+    await page.goto("/card/");
+    await page.waitForTimeout(500);
+    await expect(banner(page)).toHaveCount(0);
+    await nothingGoogle(page, net);
+
+    // Only a fresh, explicit acceptance resumes analytics.
+    await page.goto("/");
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect(await page.evaluate(() => window.__gtmStubLoaded)).toBe(1);
+    expect((await storedRecord(page)).gpc).toBeUndefined();
+  });
+
+  test("a denial the visitor chose themselves survives GPC being turned off", async ({ page }) => {
+    const net = await openWithGpc(page, "/", { seed: "denied" });
+    await page.evaluate(() => sessionStorage.setItem("__gpcOff", "1"));
+    await page.reload();
+    await page.waitForTimeout(400);
+    await expect(banner(page)).toHaveCount(0);
+    expect(await page.evaluate(() => window.OwnerAwayAnalytics.getConsent())).toBe("denied");
+    await nothingGoogle(page, net);
+  });
+
+  test("zero Google requests across navigation, links and engagement under GPC", async ({ page }) => {
+    const net = await openWithGpc(page, "/", { seed: "granted" });
+    await page.locator(".oa-nav a[href='/faq']").click();
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe("/faq");
+    await page.goBack();
+    await page.mouse.wheel(0, 2000);
+    for (const selector of ["a[href^='mailto:']", "a[href^='tel:']", "a[href*='linkedin.com']", "a[href*='facebook.com']", "a[href*='instagram.com']"]) {
+      const link = page.locator(selector).first();
+      if (await link.count()) await link.click({ force: true });
+    }
+    await page.goto("/apply");
+    await page.goto("/not-a-page");
+    await page.waitForTimeout(700);
+    await nothingGoogle(page, net);
+    expect(net.external.filter((u) => /collect|google|gtm|analytics/i.test(u))).toEqual([]);
+  });
+
+  test("Google transports are dropped under GPC while other requests still work", async ({ page }) => {
+    const net = await openWithGpc(page, "/");
+    await page.evaluate(async () => {
+      navigator.sendBeacon("https://www.google-analytics.com/g/collect?v=2");
+      new Image().src = "https://www.google-analytics.com/g/collect?v=2&n=img";
+      await fetch("https://analytics.google.com/g/collect?v=2", { method: "POST", mode: "no-cors" }).catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    expect(googleRequests(net)).toEqual([]);
+  });
+
+  test("the request form works normally with GPC on and sends nothing to Google", async ({ page }) => {
+    const net = await openWithGpc(page, "/apply");
+    await expect(banner(page)).toHaveCount(0);
+    await fillRequestForm(page);
+    await waitForHumanSpeed(page);
+    await submitRequest(page).click();
+    await expect(page.locator(".oa-form-success")).toBeVisible();
+    expect(net.formPosts).toHaveLength(1);
+    expect(net.formPosts[0]).toMatchObject({ fullName: PII.name, email: PII.email });
+    await nothingGoogle(page, net);
+  });
+
+  test("validation still works with GPC on", async ({ page }) => {
+    const net = await openWithGpc(page, "/apply");
+    await submitRequest(page).click();
+    await expect(page.locator(".oa-err").first()).toBeVisible();
+    expect(net.formPosts).toHaveLength(0);
+    await nothingGoogle(page, net);
+  });
+
+  test("a QR campaign visit under GPC sends nothing and never stores campaign data", async ({ page }) => {
+    const net = await openWithGpc(page, QR_PATH);
+    await page.waitForTimeout(500);
+    await nothingGoogle(page, net);
+    expect(await page.evaluate(() => Object.keys(localStorage))).not.toContain("oa-campaign");
+    expect(await page.evaluate(() => location.search)).toBe(`?${QR_QUERY}`);
+  });
+
+  for (const [label, gpc] of [["absent", null], ["false", false]]) {
+    test(`GPC ${label}: the normal banner, acceptance and withdrawal are unchanged`, async ({ page }) => {
+      const net = await openWithGpc(page, "/", { gpc });
+      await expect(banner(page)).toBeVisible();
+      await accept(page).click();
+      await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+      expect(googleRequests(net)).toEqual([GTM_URL]);
+      expect((await storedRecord(page)).gpc).toBeUndefined();
+
+      await page.locator(".oa-footer [data-oa-privacy-choices]").click();
+      await expect(accept(page)).toBeVisible();
+      await expect(reject(page)).toBeVisible();
+      await reject(page).click();
+      expect(await page.evaluate(() => window.OwnerAwayAnalytics.getConsent())).toBe("denied");
+    });
+  }
+
+  test("Do Not Track alone changes nothing: the banner still appears and acceptance works", async ({ page }) => {
+    const net = await instrument(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "doNotTrack", { value: "1", configurable: true });
+    });
+    await page.goto("/");
+    await expect(banner(page)).toBeVisible();
+    await accept(page).click();
+    await expect.poll(async () => (await pageViews(page)).length).toBe(1);
+    expect(googleRequests(net)).toEqual([GTM_URL]);
+  });
+
+  test("GPC explanation panel is readable (WCAG AA contrast)", async ({ page }) => {
+    await openWithGpc(page, "/");
+    await privacyChoices(page).click();
+    for (const selector of [".oa-ac__title", ".oa-ac__text", ".oa-ac__btn", ".oa-ac__link"]) {
+      expect(await contrast(page, selector)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

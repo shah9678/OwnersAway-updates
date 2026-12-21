@@ -15,6 +15,8 @@
 //    views, apply/email/phone/social clicks, and successful leads. Page URLs
 //    are rebuilt from an allow-list; contact destinations and form values are
 //    never read.
+//  - A Global Privacy Control signal (navigator.globalPrivacyControl === true)
+//    keeps analytics off everywhere: see gpcActive() and applyGpc() below.
 //  - Google's tag adds the raw page URL, title and referrer to every event it
 //    sends on its own (user_engagement, scroll, ...). Verified against the real
 //    library: only a global `set` overrides them, so sanitized values are
@@ -191,6 +193,20 @@
 
   // ------------------------------------------------------------ consent store
 
+  // Global Privacy Control, detected only through the browser-side property
+  // navigator.globalPrivacyControl === true, evaluated when a page loads.
+  // Limits: a browser that sends GPC only as the Sec-GPC request header, and
+  // does not expose the property to web pages, is not detected (this static
+  // site cannot read request headers), and a change to the browser setting
+  // takes effect on the next page load.
+  function gpcActive() {
+    try {
+      return window.navigator.globalPrivacyControl === true;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function readConsent() {
     try {
       var saved = JSON.parse(window.localStorage.getItem(CONSENT_KEY));
@@ -198,18 +214,20 @@
       if (saved.analytics !== "granted" && saved.analytics !== "denied") return null;
       var age = Date.now() - new Date(saved.ts).getTime();
       if (!(age >= 0 && age < CONSENT_MAX_AGE_MS)) return null;
+      // A denial written only because GPC overrode an earlier acceptance is
+      // not the visitor's own choice: once GPC is off, ask again.
+      if (saved.gpc === true && !gpcActive()) return null;
       return saved.analytics;
     } catch (e) {
       return null;
     }
   }
 
-  function writeConsent(choice) {
+  function writeConsent(choice, viaGpc) {
     try {
-      window.localStorage.setItem(
-        CONSENT_KEY,
-        JSON.stringify({ v: CONSENT_VERSION, analytics: choice, ts: new Date().toISOString() })
-      );
+      var record = { v: CONSENT_VERSION, analytics: choice, ts: new Date().toISOString() };
+      if (viaGpc) record.gpc = true;
+      window.localStorage.setItem(CONSENT_KEY, JSON.stringify(record));
     } catch (e) {
       /* Storage blocked: the choice applies to this page view only. */
     }
@@ -427,7 +445,9 @@
   }
 
   function enable() {
-    if (state.enabled) return;
+    // An active GPC signal always wins: nothing below (GTM, GA4, events,
+    // consent updates) may run while it is on.
+    if (state.enabled || gpcActive()) return;
     state.enabled = true;
     state.lastPath = null;
     state.campaignSent = false;
@@ -456,6 +476,16 @@
     state.decided = true;
     if (choice === "granted") enable();
     else disable();
+  }
+
+  // GPC is active: analytics stays off and is never loaded, an earlier
+  // acceptance is overridden (and marked, so it cannot silently come back
+  // when GPC is switched off), and any Google Analytics cookies are removed
+  // with the same cleanup used for withdrawal. A stored denial is left as the
+  // visitor made it; an expired record is ignored as usual.
+  function applyGpc() {
+    if (readConsent() === "granted") writeConsent("denied", true);
+    applyConsent("denied");
   }
 
   // ------------------------------------------------------------ SPA routing
@@ -614,6 +644,9 @@
   }
 
   function choose(choice, fromPreferences) {
+    // Defensive: the GPC panel offers no Accept button, but never let a
+    // programmatic acceptance override an active GPC signal.
+    if (choice === "granted" && gpcActive()) return;
     writeConsent(choice);
     applyConsent(choice);
     closePanel(fromPreferences);
@@ -636,12 +669,17 @@
 
     // The title is visible on wide screens only (the dialog keeps its
     // accessible name from aria-label) to keep the mobile banner compact.
+    var gpc = gpcActive();
     var body = el("div", "oa-ac__body");
     body.appendChild(el("p", "oa-ac__title", "Analytics and privacy choices"));
     var text = el("p", "oa-ac__text");
     text.appendChild(document.createTextNode(
-      "Allow Google Analytics to count visits? It never gets your name, email, phone, " +
-      "or form entries. Ad cookies stay off. "
+      gpc
+        ? "Your browser is sending a Global Privacy Control (GPC) signal, so analytics is turned off " +
+          "on every page of this site and cannot be turned on while the signal is active. " +
+          "If you turn the signal off in your browser, we will ask you again before analytics can run. "
+        : "Allow Google Analytics to count visits? It never gets your name, email, phone, " +
+          "or form entries. Ad cookies stay off. "
     ));
     var policy = el("a", "oa-ac__link", "Privacy Policy");
     policy.href = "/privacy";
@@ -654,26 +692,37 @@
     panel.appendChild(body);
 
     var actions = el("div", "oa-ac__actions");
-    var accept = el("button", "oa-ac__btn", "Accept analytics");
-    accept.type = "button";
-    accept.setAttribute("data-oa-consent", "granted");
-    var reject = el("button", "oa-ac__btn", "Reject analytics");
-    reject.type = "button";
-    reject.setAttribute("data-oa-consent", "denied");
-    [accept, reject].forEach(function (button) {
-      button.addEventListener("click", function () {
-        choose(button.getAttribute("data-oa-consent"), preferences);
-      });
-      actions.appendChild(button);
-    });
-    if (preferences) {
-      var close = el("button", "oa-ac__close", "Close");
-      close.type = "button";
-      close.addEventListener("click", function () { closePanel(true); });
-      actions.appendChild(close);
+    if (gpc) {
+      // No Accept option while GPC is active; only a way to dismiss the notice.
+      var dismiss = el("button", "oa-ac__btn", "Close");
+      dismiss.type = "button";
+      dismiss.addEventListener("click", function () { closePanel(true); });
+      actions.appendChild(dismiss);
       panel.addEventListener("keydown", function (event) {
         if (event.key === "Escape") closePanel(true);
       });
+    } else {
+      var accept = el("button", "oa-ac__btn", "Accept analytics");
+      accept.type = "button";
+      accept.setAttribute("data-oa-consent", "granted");
+      var reject = el("button", "oa-ac__btn", "Reject analytics");
+      reject.type = "button";
+      reject.setAttribute("data-oa-consent", "denied");
+      [accept, reject].forEach(function (button) {
+        button.addEventListener("click", function () {
+          choose(button.getAttribute("data-oa-consent"), preferences);
+        });
+        actions.appendChild(button);
+      });
+      if (preferences) {
+        var close = el("button", "oa-ac__close", "Close");
+        close.type = "button";
+        close.addEventListener("click", function () { closePanel(true); });
+        actions.appendChild(close);
+        panel.addEventListener("keydown", function (event) {
+          if (event.key === "Escape") closePanel(true);
+        });
+      }
     }
     panel.appendChild(actions);
 
@@ -698,9 +747,15 @@
   }
 
   // A decision made in another tab applies here too (including withdrawal).
+  // While GPC is active, another tab's acceptance is never applied.
   function watchOtherTabs() {
     window.addEventListener("storage", function (event) {
       if (event.key !== CONSENT_KEY) return;
+      if (gpcActive()) {
+        applyGpc();
+        closePanel(false);
+        return;
+      }
       var choice = readConsent();
       if (choice) {
         applyConsent(choice);
@@ -750,6 +805,13 @@
     watchCampaignLinks();
     watchPrivacyControls();
     watchOtherTabs();
+    // GPC applies identically to the website and /card/: analytics stays off,
+    // there is no banner to obstruct the page, and the Privacy Choices control
+    // explains why. Do Not Track is not read, as before.
+    if (gpcActive()) {
+      applyGpc();
+      return;
+    }
     var saved = readConsent();
     if (saved === "granted") {
       applyConsent("granted");

@@ -41,7 +41,22 @@ inside the GTM container; there is no gtag.js on the site.
 - No consent, or "Reject": no Google script is loaded and nothing is sent.
   "Privacy Choices" (footer of every page, and on the card) reopens the choice;
   withdrawing stops tracking and deletes the `_ga*` cookies. The choice is kept
-  in `localStorage` (`oa-consent`) for 12 months.
+  in `localStorage` (`oa-consent`) and treated as valid for 365 days; an
+  expired record may stay in storage until replaced or cleared, but is ignored.
+- Global Privacy Control: when `navigator.globalPrivacyControl === true`,
+  analytics stays off on every page including `/card/`. GTM and GA4 are not
+  loaded, no events or consent pings are sent, an earlier acceptance is
+  overridden (the record is rewritten as a denial marked `gpc: true`), the
+  `_ga*` cookies are removed with the normal cleanup, and no banner is shown.
+  "Privacy Choices" stays available and explains the browser preference, with
+  no Accept button. When GPC is later off, the earlier acceptance is **not**
+  restored: a record marked `gpc: true` is ignored and the banner asks again
+  (a denial the visitor chose themselves is kept). Do Not Track is not read.
+  Limits: detection is client-side only and evaluated at page load. Browsers
+  that send only the `Sec-GPC` request header and do not expose the property to
+  pages are not detected (a static host cannot read request headers; honoring
+  the header would need an edge function, which was deliberately not added).
+  The property is not exposed by Chromium by default, so tests define it.
 - The business card (`/card/`) never shows the banner or reserves space for
   it. It respects a choice already made on the website (accepted: analytics on;
   unknown, rejected, withdrawn, or expired: GTM is not loaded and nothing is
