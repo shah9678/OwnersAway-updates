@@ -186,14 +186,20 @@ export const SOCIALS = {
 
 export const INQUIRY_EMAIL = "inquiry@ownerawayusa.com";
 
-// Single source for the legal pages' "Last updated" date and the version
-// recorded with each form submission. Update this whenever Terms, Privacy,
-// or the Accessibility statement change.
+// "Last updated" date and the version recorded with each form submission for
+// the Terms of Service and the Accessibility statement. Update this when
+// either of them changes. The Privacy Policy has its own version below.
 export const LEGAL_VERSION = { iso: "2026-12-02", label: "December 2, 2026" };
+
+// The Privacy Policy is versioned separately so changes to it do not alter the
+// dates on the unchanged Terms and Accessibility pages. Update this whenever
+// the Privacy Policy changes; it is recorded with each form submission.
+export const PRIVACY_VERSION = { iso: "2026-12-20", label: "December 20, 2026" };
 
 // Shown next to the optional SMS checkbox and saved verbatim with each
 // opt-in as proof of consent. Changing it changes what people agree to, so
-// update LEGAL_VERSION and the Privacy Policy's text-message section too.
+// update LEGAL_VERSION and PRIVACY_VERSION and the Privacy Policy's
+// text-message section too.
 export const SMS_CONSENT_TEXT =
   "Text me at the phone number above about my request, scheduling, and coverage updates. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not required to request coverage.";
 export const WEB3FORMS_ACCESS_KEY = "63257dfe-e59b-476d-baba-95c222638e0d";
